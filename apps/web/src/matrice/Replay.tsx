@@ -1,3 +1,4 @@
+import type { Background } from '../../../../packages/shared/src/matrice/guided';
 import { useEffect, useState } from 'react';
 import {
   peerOf,
@@ -12,17 +13,19 @@ export default function Replay({
   index,
   age,
   nextAge,
+  background,
 }: {
   report: AgentReport;
   people: LocalPerson[];
   index: number;
   age: number;
   nextAge: number;
+  background?: Background;
 }) {
   const [frame, setFrame] = useState(0),
     [playing, setPlaying] = useState(false);
   const life = report.worlds[index]!,
-    scene = situation(report.seed, life.id);
+    scene = situation(report.seed, life.id, background);
   useEffect(() => {
     if (!playing) return;
     const id = setTimeout(() => {

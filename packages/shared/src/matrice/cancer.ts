@@ -7,7 +7,11 @@ type Hazard = (age: number) => number;
 
 export const cancerHorizon = risks.endAge;
 export function includesCancer(profile: LocalProfile) {
-  return profile.firstCancer === true && profile.age < cancerHorizon;
+  return (
+    profile.firstCancer === true &&
+    profile.age < cancerHorizon &&
+    (profile.mortalityGroup ?? 'all') === 'all'
+  );
 }
 
 // Both clocks are alive at the start. A competing death removes the person from observation.

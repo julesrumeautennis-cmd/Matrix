@@ -149,7 +149,7 @@ export async function matrice(request: Request, local = false) {
       return json({ error: 'Enter the server access code.' }, 401);
   }
   const query = jobQuery.safeParse(Object.fromEntries(url.searchParams));
-  const body = request.method === 'POST' ? await readBody(request, dispatchBody, 8000) : undefined;
+  const body = request.method === 'POST' ? await readBody(request, dispatchBody, 48_000) : undefined;
   if (body?.error) return body.error;
   if (request.method === 'GET' && !query.success)
     return json({ error: 'Invalid job ticket.' }, 400);

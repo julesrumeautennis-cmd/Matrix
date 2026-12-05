@@ -114,6 +114,10 @@ questions = [
     ("short-term risk", "clinical", ["Lee index and validation", "Lee et al."]),
     ("first cancer diagnosis observed", "cancer", ["SEER risk workbook", "NCI DevCan methods"]),
     ("friend contribute", "approval", []),
+    ("graduates in this major earn", "graduate", ["Graduate outcomes by major", "Fed data CSV"]),
+    ("close-friend count", "answers", ["Pew friendship survey"]),
+    ("happiness answer used", "scenes", ["ONS personal wellbeing"]),
+    ("daily health comparisons", "report", ["CDC adult exercise", "CDC sleep by age", "NCHS dietary recall"]),
 ]
 for question, subject, citations in questions:
     line = line_for(EVIDENCE, question)

@@ -14,7 +14,7 @@ function devApi(path: string, handler: (r: Request, local: boolean) => Promise<R
           let body = '';
           for await (const chunk of req) {
             body += String(chunk);
-            if (body.length > 10000) {
+            if (body.length > 48000) {
               res.statusCode = 413;
               res.end();
               return;

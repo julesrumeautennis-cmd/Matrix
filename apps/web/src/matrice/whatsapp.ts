@@ -1,4 +1,5 @@
 import { unzipSync, strFromU8 } from 'fflate';
+import type { LocalPerson } from '../../../../packages/shared/src/matrice/contracts';
 
 // iOS and Android use locale-dependent dates, optional seconds and direction marks.
 const stamp =
@@ -11,6 +12,26 @@ const topics = {
   study: /\b(exam|examens?|cours|campus|class|homework|university|université)\b/i,
   work: /\b(travail|boulot|deadline|client|job|interview|réunion|meeting)\b/i,
 };
+type Role = LocalPerson['role'];
+const messagePatterns = {
+  encouragement:
+    /\b(?:you (?:can do this|got this)|proud of you|believe in you|courage|je crois en toi|tu vas y arriver)\b/i,
+  practicalHelp:
+    /\b(?:i can (?:help|bring|drive|pick)|let me help|je peux (?:aider|t['’]aider|passer|apporter|venir te chercher))\b/i,
+  checkIns:
+    /\b(?:how (?:are you|did it go)|how are things|comment (?:vas-tu|ça va|tu vas)|ça s['’]est bien passé)\b/i,
+};
+const directRoles: Partial<Record<Role, RegExp>> = {
+  'best friend':
+    /\b(?:you(?:['’]re| are) my (?:best friend|bestie)|tu es (?:mon meilleur ami|ma meilleure amie)|t['’]es (?:mon meilleur ami|ma meilleure amie)|hey (?:bestie|bff)|salut bestie|tu es (?:mon meilleur pote|ma meilleure pote))\b/i,
+  partner:
+    /\b(?:you(?:['’]re| are) my (?:partner|girlfriend|boyfriend|wife|husband)|tu es (?:mon copain|ma copine|mon mari|ma femme))\b/i,
+  parent:
+    /^(?:hey|hi|hello|salut|coucou|merci|thanks|bonjour|bonne nuit)[ ,]+(?:mom|mum|dad|maman|papa)\b/i,
+  sibling: /\b(?:you(?:['’]re| are) my (?:brother|sister)|tu es (?:mon frère|ma sœur|ma soeur))\b/i,
+  mentor: /\b(?:you(?:['’]re| are) my mentor|tu es (?:mon|ma) mentor)\b/i,
+  colleague: /\b(?:you(?:['’]re| are) my (?:coworker|colleague)|tu es (?:mon|ma) collègue)\b/i,
+};
 export type ChatStat = {
   count: number;
   words: number;
@@ -18,6 +39,8 @@ export type ChatStat = {
   emojis: number;
   planning: number;
   topics: Record<string, number>;
+  communication: Partial<Record<keyof typeof messagePatterns, number>>;
+  addressed: Partial<Record<Role, number>>;
 };
 export function speakers(text: string) {
   const people = new Map<string, ChatStat>();
@@ -33,6 +56,8 @@ export function speakers(text: string) {
       emojis: 0,
       planning: 0,
       topics: {} as Record<string, number>,
+      communication: {},
+      addressed: {} as Partial<Record<Role, number>>,
     };
     stat.count++;
     stat.words += message.split(/\s+/).length;
@@ -45,6 +70,13 @@ export function speakers(text: string) {
     );
     for (const [topic, pattern] of Object.entries(topics)) {
       if (pattern.test(message)) stat.topics[topic] = (stat.topics[topic] ?? 0) + 1;
+    }
+    for (const key of Object.keys(messagePatterns) as (keyof typeof messagePatterns)[]) {
+      if (messagePatterns[key].test(message))
+        stat.communication[key] = (stat.communication[key] ?? 0) + 1;
+    }
+    for (const [role, pattern] of Object.entries(directRoles) as [Role, RegExp][]) {
+      if (pattern.test(message)) stat.addressed[role] = (stat.addressed[role] ?? 0) + 1;
     }
     people.set(author, stat);
   }

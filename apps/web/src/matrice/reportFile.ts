@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { profileComparisons, profileSources } from '../../../../packages/shared/src/matrice/guided';
+import { populationLabel, selectedTable } from '../../../../packages/shared/src/matrice/evidence';
 import { LiveState } from '../../../../packages/shared/src/matrice/live';
 import {
   cancerHorizon,
@@ -45,10 +47,15 @@ export const Saved = z
 export type Saved = z.infer<typeof Saved>;
 export function exportReport(saved: Saved) {
   const lives = lifeHistories(saved.profile, saved.agents),
-    rows = distribution(saved.profile.age, saved.profile.reference);
+    rows = distribution(saved.profile.age, saved.profile.reference, saved.profile.mortalityGroup);
   return {
     ...saved,
-    sources: references,
+    sources: { ...references, ...profileSources },
+    populationReference: {
+      label: populationLabel(saved.profile),
+      source: selectedTable(saved.profile.reference, saved.profile.mortalityGroup).source,
+    },
+    profileComparisons: profileComparisons(saved.profile.guided, saved.profile.age),
     schoolBenchmark: schools[saved.profile.school] ?? null,
     curve: rows.map((r) => ({
       ...r,

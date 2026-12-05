@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { type AgentReport, type LocalProfile, situation, stream } from './contracts';
 import tables from './life-tables.json';
+import { agentBackground, populationGroups, type PopulationGroup } from './guided';
 import { cancerHazard, cancerHorizon, includesCancer } from './cancer';
 import institutions from './college-scorecard.json';
 
@@ -25,14 +26,33 @@ export function findSchools(query: string) {
     })
     .slice(0, 12);
 }
-export function distribution(age: number, category: LocalProfile['reference']) {
+export function selectedTable(
+  reference: LocalProfile['reference'],
+  group: PopulationGroup = 'all',
+) {
+  const key = group === 'all' ? reference : (`${group}-${reference}` as const);
+  return tables[key];
+}
+export function populationLabel(p: LocalProfile) {
+  return (
+    populationGroups[p.mortalityGroup ?? 'all'] +
+    (p.reference === 'total' ? '' : ' · ' + p.reference + ' population')
+  );
+}
+export function distribution(
+  age: number,
+  category: LocalProfile['reference'],
+  group?: PopulationGroup,
+) {
   let alive = 1;
-  return tables[category].qx.slice(age).map((qx, index) => {
-    const survival = alive,
-      mass = survival * qx;
-    alive = survival * (1 - qx);
-    return { age: age + index, qx, survival, mass, after: alive };
-  });
+  return selectedTable(category, group)
+    .qx.slice(age)
+    .map((qx, index) => {
+      const survival = alive,
+        mass = survival * qx;
+      alive = survival * (1 - qx);
+      return { age: age + index, qx, survival, mass, after: alive };
+    });
 }
 export function quantile(curve: ReturnType<typeof distribution>, percentile: number) {
   return curve.find((row) => 1 - row.after >= percentile)!.age;
@@ -71,7 +91,7 @@ function nextEvent(start: number, end: number, hazard: (age: number) => number, 
   return null;
 }
 export function history(profile: LocalProfile, seed: number, id: number) {
-  const rows = distribution(profile.age, profile.reference);
+  const rows = distribution(profile.age, profile.reference, profile.mortalityGroup);
   const u = stream(seed, id, 1)();
   const row = rows.find((r) => u < 1 - r.after) ?? rows[rows.length - 1]!;
   // Inside a closed one-year cell, assume a constant hazard. The final interval stays open.
@@ -111,15 +131,19 @@ export function history(profile: LocalProfile, seed: number, id: number) {
     deathAge: row.age,
     marriage,
     divorce,
-    secondAge: Math.min(row.age, profile.age + situation(seed, id).gap),
+    secondAge: Math.min(
+      row.age,
+      profile.age + situation(seed, id, agentBackground(profile.guided)).gap,
+    ),
   };
 }
 export function candidateSeats(p: LocalProfile) {
   return p.people.flatMap((v, i) =>
     v.candidate &&
     v.influence === 'current' &&
+    v.age !== null &&
     v.age >= 18 &&
-    ['friend', 'partner', 'colleague', 'other'].includes(v.role)
+    ['friend', 'best friend', 'partner', 'colleague', 'other'].includes(v.role)
       ? [i]
       : [],
   );

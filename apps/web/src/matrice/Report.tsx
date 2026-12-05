@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import {
   ageLabel,
+  populationLabel,
+  selectedTable,
   distribution,
   leeIndex,
   lifeHistories,
@@ -13,6 +15,11 @@ import { firstCancerRisk, includesCancer } from '../../../../packages/shared/src
 import { exportReport, type Saved } from './reportFile';
 
 import Replay from './Replay';
+import GuidedAnswers from './GuidedAnswers';
+import {
+  agentBackground,
+  profileComparisons,
+} from '../../../../packages/shared/src/matrice/guided';
 
 const pct = (n: number) =>
   new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(100 * n) + '%';
@@ -21,10 +28,10 @@ export default function Report({ saved, reset }: { saved: Saved; reset: () => vo
     [age, setAge] = useState(Math.max(p.age, 81)),
     [index, setIndex] = useState(0);
   const lives = useMemo(() => lifeHistories(p, a), [p, a]),
-    curve = useMemo(() => distribution(p.age, p.reference), [p]);
+    curve = useMemo(() => distribution(p.age, p.reference, p.mortalityGroup), [p]);
   const row = curve.find((r) => r.age === age)!,
     selected = lives[index]!,
-    s = situation(a.seed, selected.id);
+    s = situation(a.seed, selected.id, agentBackground(p.guided));
   const groups = Array.from({ length: Math.floor(100 / 5) - Math.floor(p.age / 5) + 1 }, (_, i) => {
     const from = Math.max(p.age, (Math.floor(p.age / 5) + i) * 5),
       to = Math.min(100, (Math.floor(p.age / 5) + i) * 5 + 4);
@@ -96,14 +103,14 @@ export default function Report({ saved, reset }: { saved: Saved; reset: () => vo
       <section>
         <h2>Age at death</h2>
         <p>
-          US 2024 period table · {p.reference === 'total' ? 'total population' : p.reference} ·
-          alive at {p.age}. The median age at death is{' '}
+          US 2024 period table · {populationLabel(p)} · alive at {p.age}. The median age at death is{' '}
           <strong>{ageLabel(quantile(curve, 0.5))}</strong>. The middle 80% of this distribution
           falls between ages{' '}
           <strong>
             {ageLabel(quantile(curve, 0.1))} and {ageLabel(quantile(curve, 0.9))}
           </strong>
-          . <a href={references.mortality}>NCHS life tables</a>
+          . <a href={references.mortality}>NCHS life tables</a> ·{' '}
+          <a href={selectedTable(p.reference, p.mortalityGroup).source}>Selected table (XLSX)</a>
         </p>
         <div className="mf-key">
           <i />
@@ -165,8 +172,9 @@ export default function Report({ saved, reset }: { saved: Saved; reset: () => vo
             `Among people who reach ${age}, the table gives ${pct(row.qx)} for the following year. `}
           For this age, the Monte Carlo standard error is{' '}
           {(100 * Math.sqrt((row.mass * (1 - row.mass)) / a.size)).toFixed(2)} percentage points at
-          100 draws. Age and the selected table determine the population curve. Lifestyle and family
-          notes inform the stories. The final band covers age 100 and older.
+          100 draws. The curve uses your starting age and selected population. It describes deaths
+          under US 2024 rates. Family and social answers inform the stories. The final band covers
+          age 100 and older.
         </small>
         {includesCancer(p) && (
           <p>
@@ -179,7 +187,21 @@ export default function Report({ saved, reset }: { saved: Saved; reset: () => vo
         )}
       </section>
       <section>
-        <h2>Relationships and work</h2>
+        <h2>Studies and your profile</h2>
+        {profileComparisons(p.guided, p.age).map((row) => (
+          <div className="evidence-entry" key={row.label}>
+            <h3>{row.label}</h3>
+            <p>
+              {row.detail} <a href={row.source}>{row.publisher}</a>
+            </p>
+          </div>
+        ))}
+        {p.guided && (
+          <details>
+            <summary>Your guided answers</summary>
+            <GuidedAnswers value={p.guided} />
+          </details>
+        )}
         <p>
           {p.status === 'never married' && p.familyReference !== 'none' && p.age < 40
             ? `${marriages.length} of ${a.size} lives include a first marriage before age 40. The selected NSFG ${p.familyReference}’s reference covers first opposite-sex marriages.`
@@ -270,6 +292,7 @@ export default function Report({ saved, reset }: { saved: Saved; reset: () => vo
         <Replay
           key={selected.id}
           report={a}
+          background={agentBackground(p.guided)}
           people={p.people}
           index={index}
           age={p.age}
