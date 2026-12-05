@@ -23,6 +23,7 @@ import {
 } from '../../../shared/src/matrice/guided';
 import { exportReport, Saved } from '../../../../apps/web/src/matrice/reportFile';
 import example from '../../../../apps/web/public/data/matrice-benchmark.json';
+import guidedExample from '../../../../apps/web/public/data/matrice-guided-example.json';
 
 describe('guided profiles and published measures', () => {
   const guided = Guided.parse({
@@ -137,4 +138,17 @@ describe('guided profiles and published measures', () => {
     expect(report.populationReference.source).toMatch(/Table16.xlsx$/);
     expect(report.curve.reduce((sum, r) => sum + r.sampleCount, 0)).toBe(100);
   });
+});
+
+it('opens the recorded public visitor example with its five imported people and original receipt', () => {
+  const saved = Saved.parse(guidedExample);
+  expect(saved.fictionalExample).toBe(true);
+  expect(saved.provider).toBe('vercel-sandbox');
+  expect(saved.profile.people.every((person) => person.style && person.note)).toBe(true);
+  expect(saved.profile.people.some((person) => person.role === 'best friend')).toBe(true);
+  expect(saved.profile.guided?.major).toBe('Computer Science');
+  const exported = exportReport(saved);
+  expect(exported.trajectories).toHaveLength(100);
+  expect(exported.curve.reduce((count, row) => count + row.sampleCount, 0)).toBe(100);
+  expect(exported.profileComparisons.some((row) => row.detail.includes('$87,000'))).toBe(true);
 });

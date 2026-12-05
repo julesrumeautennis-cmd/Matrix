@@ -103,6 +103,9 @@ concept("delivery", "Required CI check", RULES, "check requis",
 
 concept("bench", "Hosted 100-life benchmark", VERIFY, "The model generated all five dialogue sets",
         "Two hosted runs each returned 1,000 model decisions from 55 completions. The receipt records actual tokens and elapsed time.")
+concept("guided_example", "Recorded public guided example", VERIFY, "## Public guided example",
+        "A real hosted run with five fictional imported people produced 1,000 model decisions. The visitor can inspect the saved evidence and paths without a new sandbox.")
+connect("report", "guided_example", VERIFY, line_for(VERIFY, "The public guided example used"), "verified_by")
 connect("report", "bench", VERIFY, line_for(VERIFY, "The resulting JSON was downloaded"), "verified_by")
 
 # Each row stores its own cohort, horizon and use alongside the original citation.
