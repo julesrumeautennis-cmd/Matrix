@@ -58,7 +58,7 @@ export async function publicLab(request: Request, worker: string, setup: string)
     request.headers.get('authorization')?.match(/^Bearer (.+)$/i)?.[1],
   );
   if (!ticket.success) return json({ error: 'A private run ticket is required.' }, 401);
-  const body = method === 'POST' ? await readBody(request, inputSchema, 8000) : undefined;
+  const body = method === 'POST' ? await readBody(request, inputSchema, 48_000) : undefined;
   if (body?.error) return body.error;
   const credential = process.env.BLOB_READ_WRITE_TOKEN;
   if (!credential) return json({ error: 'The run service is temporarily unavailable.' }, 503);

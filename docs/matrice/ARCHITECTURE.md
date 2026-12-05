@@ -6,7 +6,12 @@ Matrice follows 100 possible futures for one adult and five influential people. 
 flowchart LR
   profile[Age, reference population, family situation] --> world[Seeded life histories]
   sources[Versioned NCHS, NSFG, ACS and SEER tables] --> world
-  export[WhatsApp export] --> parser[Local sender selection and style counts]
+  export[WhatsApp export] --> parser[Local speaker matching and communication counts]
+  microphone[One person’s dictated description] --> whisper[On-device Whisper transcription]
+  whisper --> approval[Five reviewed role cards]
+  answers[Guided work, family and relationship answers] --> scenes[Numbered fictional situations]
+  field[Chosen field of study] --> graduate[New York Fed graduate outcomes by major]
+  graduate --> report[Age distribution and individual timelines]
   parser --> approval[Five reviewed role cards]
   approval --> api[Private ticket and run claim]
   api --> runner[Ephemeral Vercel Sandbox with Qwen and llama.cpp]
@@ -28,7 +33,7 @@ Social transitions use forward simulation. First marriage uses piecewise-constan
 
 ### First cancer diagnosis
 
-An adult who reports no previous invasive cancer can opt into an additional transition before age 85. NCI DevCan publishes five-year probabilities conditional on being alive and cancer-free at each five-year starting age. For each age band and selected population, fit a constant first-diagnosis hazard that recovers that published probability in competition with the 2024 NCHS all-cause mortality hazards. In year x the first-diagnosis mass equals the probability of remaining alive and cancer-free to x, times λ/(λ+μ) × (1−exp(−λ−μ)). Sample a separate latent diagnosis time and stop observing at the simulated death or age 85. The independence of the two latent times and constant diagnosis hazard within each band are modeling assumptions. A diagnosis in a story does not forecast cancer survival. The clinical history flag stays in the browser.
+An adult who reports no previous invasive cancer and selects a national all-origin table can opt into an additional transition before age 85. NCI DevCan publishes five-year probabilities conditional on being alive and cancer-free at each five-year starting age. For each age band and selected population, fit a constant first-diagnosis hazard that recovers that published probability in competition with the 2024 NCHS all-cause mortality hazards. In year x the first-diagnosis mass equals the probability of remaining alive and cancer-free to x, times λ/(λ+μ) × (1−exp(−λ−μ)). Sample a separate latent diagnosis time and stop observing at the simulated death or age 85. The independence of the two latent times and constant diagnosis hazard within each band are modeling assumptions. A diagnosis in a story does not forecast cancer survival. The clinical history flag stays in the browser.
 
 ## Five agent sessions
 
@@ -36,7 +41,13 @@ An agent has a reviewed role card and a separate memory for every life. For each
 
 ## Transport and data lifetime
 
-The browser derives role cards from manual descriptions or a selected author in each one-to-one WhatsApp export. Up to five exports can be reviewed together. Full archives, file names, local aliases, clinical answers and school selections stay in the browser. Users preview the exact JSON sent to the model, including any personal details they put into free text. A client-generated, unguessable bearer ticket is hashed for storage. A fixed run claim prevents duplicate work across retries and binds a ticket to one input signature. The worker receives a grant limited to writing that single result. Private Blob progress, the result and run claim expire after one day. Tab session storage supports refresh and report recovery. Users can download their own complete report.
+The browser identifies the common sender across two-party exports and previews the other speaker, matching contact labels or an available card. A visitor can choose their own sender or map each export explicitly. Direct relationship wording and contact labels can suggest Best friend, Parent or another role. Uncertain cases start as Friend. Direction matters for family roles. Suggestions describe observed questions, plans, offers of help and topic counts. Reviewers can edit the role or description. An imported person has an unknown age until the visitor supplies one.
+
+The microphone on each card records at most 30 seconds, then runs quantized multilingual Whisper tiny with Transformers.js in a dedicated browser worker. The first recording fetches the pinned public library, WASM runtime and model assets. Audio is decoded to mono 16 kHz in memory. The visitor can correct the transcript before a simulation. [Speech model and revision](https://huggingface.co/onnx-community/whisper-tiny/tree/ff4177021cc41f7db950912b73ea4fdf7d01d8e7)
+
+A six-step profile accepts 18 optional structured background and daily-life answers. The hosted model receives a reviewed subset. The browser selects distinct, seeded social situations and the sandbox regenerates the same situations for its decisions. An independently seeded scene choice preserves historical sample streams. Matched local comparisons use 73 fields of study, the school reference and survey or guideline lookups. Optional US 2024 race and Hispanic-origin tables describe population mortality under observed rates. The default covers all residents. The chosen mortality table, birth region, individual daily-health answers, local aliases and microphone samples stay on the device.
+
+Full archives, file names, local aliases, clinical answers and school selections stay in the browser. Users preview the exact JSON sent to the model, including any personal details they put into free text. A client-generated, unguessable bearer ticket is hashed for storage. A fixed run claim prevents duplicate work across retries and binds a ticket to one input signature. The worker receives a grant limited to writing that single result. Private Blob progress, the result and run claim expire after one day. Tab session storage supports refresh and report recovery. Users can download their own complete report.
 
 ## Operation
 

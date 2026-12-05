@@ -1,14 +1,16 @@
 # Matrice graph report
 
-51 nodes, 70 links, 6 communities.
+67 nodes, 86 links, 8 communities.
 
 Each node points back to the source document and line. Select a community in the [interactive graph](graph.html) to inspect its members.
 
 | Community | Nodes |
 | --- | ---: |
-| Age distribution and individual timelines | 10 |
-| Versioned NCHS, NSFG, ACS and SEER tables | 10 |
-| Private ticket and run claim | 9 |
+| Matrice architecture | 15 |
+| Age distribution and individual timelines | 14 |
+| Numbered fictional situations | 9 |
 | Evidence and input selection | 8 |
-| Matrice architecture | 8 |
-| Matrice agent contracts | 6 |
+| Five reviewed role cards | 7 |
+| Matrice agent contracts | 7 |
+| US College Scorecard | 4 |
+| NCI SEER 21 | 3 |

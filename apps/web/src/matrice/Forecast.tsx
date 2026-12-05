@@ -9,6 +9,8 @@ import {
   syntheticProfile,
 } from '../../../../packages/shared/src/matrice/contracts';
 import { cancerHorizon } from '../../../../packages/shared/src/matrice/cancer';
+import GuidedAnswers from './GuidedAnswers';
+import { populationLabel } from '../../../../packages/shared/src/matrice/evidence';
 import { Clinical } from '../../../../packages/shared/src/matrice/evidence';
 import { freshProgress } from '../../../../packages/shared/src/matrice/live';
 import { Header } from '../matrix/Chrome';
@@ -30,7 +32,7 @@ const blank: LocalProfile = {
   context: '',
   people: Array.from({ length: 5 }, () => ({
     name: '',
-    age: -1,
+    age: null,
     role: 'friend',
     influence: 'current',
     note: '',
@@ -41,12 +43,15 @@ const blank: LocalProfile = {
 const draftSchema = z.object({
   profile: LocalProfile.innerType().extend({
     age: z.number(),
-    people: z.array(LocalPerson.extend({ name: z.string().max(64), age: z.number() })).length(5),
+    people: z
+      .array(LocalPerson.extend({ name: z.string().max(64), age: z.number().nullable() }))
+      .length(5),
   }),
   seed: z.number().int().min(0).max(0xffffffff),
   clinical: Clinical.partial(),
   includeClinical: z.boolean(),
-  step: z.number().int().min(0).max(2),
+  step: z.number().int().min(0).max(5),
+  flow: z.literal(2).optional(),
 });
 const prefix = 'matrix.public.v1.';
 function read<T>(key: string, schema: z.ZodType<T>): T | null {
@@ -65,12 +70,24 @@ function store(key: string, value: unknown) {
     /* The current tab can still run without storage. */
   }
 }
-const steps = ['Your profile', 'Your circle', 'Review'];
-const headings = ['Where do we begin?', 'Who shapes your life?', 'Ready to run?'];
+const peopleStep = 4,
+  reviewStep = 5;
+const steps = ['Basics', 'Work & study', 'Daily life', 'Relationships', 'Your people', 'Review'];
+const headings = [
+  'Where do we begin?',
+  'What fills your week?',
+  'How are you doing?',
+  'Who is in your life?',
+  'Who shapes your life?',
+  'Ready to run?',
+];
 const blurbs = [
-  'Set the starting age and the population your report will use.',
-  'Introduce five people. A remembered influence can take part through the advice you associate with them.',
-  'Review exactly what the agents receive. Your profile and the population calculations stay in this tab.',
+  'Start with your age. You can choose the population used for your report.',
+  'Pick the answers that fit. A field of study connects your report to published graduate outcomes.',
+  'A few short questions about today and a typical week. Skip any you prefer.',
+  'Your dating history, friends and priorities shape the situations your agents explore.',
+  'Choose five people who influence you now or did in the past. Import their chats or describe them by voice or text.',
+  'Review the five people and the information the agents will use.',
 ];
 const seedValue = () => crypto.getRandomValues(new Uint32Array(1))[0]!;
 
@@ -86,9 +103,16 @@ export default function Forecast() {
   const [saved, setSaved] = useState<Saved | null>(() =>
     showExample || query.has('new') || query.has('step') || pending ? null : read('last', Saved),
   );
-  const [profile, setProfile] = useState<LocalProfile>(
-    () => pending?.profile ?? initial?.profile ?? structuredClone(blank),
-  );
+  const [profile, setProfile] = useState<LocalProfile>(() => {
+    const p = pending?.profile ?? initial?.profile ?? structuredClone(blank);
+    return {
+      ...p,
+      people: p.people.map((person) => ({
+        ...person,
+        age: person.age !== null && person.age < 0 ? null : person.age,
+      })),
+    };
+  });
   const [seed, setSeed] = useState(() => pending?.seed ?? initial?.seed ?? seedValue());
   const [clinical, setClinical] = useState<Partial<Clinical>>(
     () => pending?.clinical ?? initial?.clinical ?? {},
@@ -97,9 +121,19 @@ export default function Forecast() {
     () => !!pending?.clinical || !!initial?.includeClinical,
   );
   const [step, setStep] = useState(
-    query.get('step') === 'people' ? 1 : query.has('new') ? 0 : (initial?.step ?? 0),
+    query.get('step') === 'people'
+      ? peopleStep
+      : query.has('new')
+        ? 0
+        : initial?.flow === 2
+          ? initial.step
+          : ([0, peopleStep, reviewStep][initial?.step ?? 0] ?? 0),
+  );
+  const [dictationLanguage, setDictationLanguage] = useState(() =>
+    navigator.language.toLowerCase().startsWith('fr') ? 'french' : 'english',
   );
   const [pendingImports, setPendingImports] = useState(false);
+  const [dictating, setDictating] = useState<number | null>(null);
   const [consent, setConsent] = useState(false),
     [error, setError] = useState(''),
     [poll, setPoll] = useState(0);
@@ -113,7 +147,7 @@ export default function Forecast() {
     }
   }, [search, navigate]);
   useEffect(() => {
-    store('draft', { profile, seed, clinical, includeClinical, step });
+    store('draft', { profile, seed, clinical, includeClinical, step, flow: 2 });
   }, [profile, seed, clinical, includeClinical, step]);
   useEffect(() => {
     if (!showExample) return;
@@ -218,36 +252,52 @@ export default function Forecast() {
   function submit(e: FormEvent) {
     e.preventDefault();
     setError('');
-    if (step === 0) {
-      move(1);
+    if (step < peopleStep) {
+      move(step + 1);
       return;
     }
     const health = profile.age >= 50 && includeClinical ? Clinical.safeParse(clinical) : undefined;
-    if (profile.age < 18 || profile.age > 99 || (health && !health.success)) {
+    if (profile.age < 18 || profile.age > 99) {
       move(0);
       setError('Complete your starting profile before continuing.');
       return;
     }
+    if (health && !health.success) {
+      move(2);
+      setError('Complete the optional Lee questions or turn off the comparison.');
+      return;
+    }
     const check = LocalProfile.safeParse({
       ...profile,
+      people: profile.people.map((person) => ({
+        ...person,
+        age: person.age !== null && person.age < 0 ? null : person.age,
+      })),
       firstCancer:
-        profile.age < cancerHorizon && profile.firstCancer === true && !health?.data?.cancer,
+        (profile.mortalityGroup ?? 'all') === 'all' &&
+        profile.age < cancerHorizon &&
+        profile.firstCancer === true &&
+        !health?.data?.cancer,
     });
     if (!check.success) {
-      move(1);
+      move(peopleStep);
       setError(
         check.error.issues.some((x) => x.code === 'custom')
           ? 'Give each person a distinct name or alias.'
-          : 'Complete all five names, ages and relationships.',
+          : 'Give each of the five people a name or alias and a relationship.',
       );
       return;
     }
-    if (step === 1) {
+    if (step === peopleStep) {
+      if (dictating !== null) {
+        setError('Finish or cancel your dictation to review.');
+        return;
+      }
       if (pendingImports) {
         setError('Apply or remove the selected chat exports before continuing.');
         return;
       }
-      move(2);
+      move(reviewStep);
       return;
     }
     if (!consent) return;
@@ -275,7 +325,7 @@ export default function Forecast() {
     window.scrollTo(0, 0);
   }
   const input =
-    step === 2 && seed >= 0 && seed <= 0xffffffff ? socialInput(profile, seed) : undefined;
+    step === reviewStep && seed >= 0 && seed <= 0xffffffff ? socialInput(profile, seed) : undefined;
   return (
     <div className="mx mf lab-app">
       <Header />
@@ -298,12 +348,15 @@ export default function Forecast() {
               setPending(null);
               setConsent(false);
               setError('');
-              move(2);
+              move(reviewStep);
             }}
           />
         ) : (
           <>
-            <nav className="step-nav" aria-label="Profile setup">
+            <p className="guide-progress">
+              Step {step + 1} of {steps.length}
+            </p>
+            <nav className="step-nav guided-nav" aria-label="Profile setup">
               {steps.map((name, i) => (
                 <button
                   key={name}
@@ -349,8 +402,9 @@ export default function Forecast() {
               </div>
             )}
             <form onSubmit={submit}>
-              {step === 0 && (
+              {step < peopleStep && (
                 <ProfileFields
+                  page={step}
                   profile={profile}
                   change={change}
                   seed={seed}
@@ -361,18 +415,36 @@ export default function Forecast() {
                   setIncludeClinical={setIncludeClinical}
                 />
               )}
-              {step === 1 && (
+              {step === peopleStep && (
                 <>
                   <Connections
                     onPendingChange={setPendingImports}
                     people={profile.people}
                     onChange={(people) => change({ people })}
                   />
+                  <label className="dictation-language">
+                    Dictation language
+                    <select
+                      value={dictationLanguage}
+                      onChange={(e) => setDictationLanguage(e.target.value)}
+                    >
+                      <option value="english">English</option>
+                      <option value="french">Français</option>
+                    </select>
+                    <small>
+                      Tap a microphone to speak for up to 30 seconds. Audio is transcribed on this
+                      device. The first use downloads the speech model.
+                    </small>
+                  </label>
                   <div className="circle-grid">
                     {profile.people.map((p, i) => (
                       <CircleCard
                         key={i}
                         index={i}
+                        language={dictationLanguage}
+                        onDictating={(busy) =>
+                          setDictating((active) => (busy ? i : active === i ? null : active))
+                        }
                         person={p}
                         onChange={(person) =>
                           change({
@@ -384,17 +456,14 @@ export default function Forecast() {
                   </div>
                 </>
               )}
-              {step === 2 && (
+              {step === reviewStep && (
                 <>
                   <div className="review-grid">
                     <div>
                       <p className="lab-kicker">Starting point</p>
                       <h2>Age {profile.age}</h2>
                       <p>
-                        {profile.reference === 'total'
-                          ? 'All US residents'
-                          : profile.reference + ' population'}{' '}
-                        · {profile.status}
+                        {populationLabel(profile)} · {profile.status}
                       </p>
                     </div>
                     <div>
@@ -412,6 +481,7 @@ export default function Forecast() {
                       </ul>
                     </div>
                   </div>
+                  <GuidedAnswers value={profile.guided} />
                   <p>
                     Age probabilities describe the selected US population. Relationships with named
                     people are fictional scenarios.
@@ -427,8 +497,8 @@ export default function Forecast() {
                       checked={consent}
                       onChange={(e) => setConsent(e.target.checked)}
                     />
-                    Send my reviewed role notes, style counts, context and seed for this run. The
-                    private result is available for 24 hours.
+                    Send the reviewed social and study answers, role notes, style counts, context
+                    and seed shown above. The private result is available for 24 hours.
                   </label>
                 </>
               )}
@@ -442,9 +512,21 @@ export default function Forecast() {
                 <button
                   type="submit"
                   className="lab-primary"
-                  disabled={(step === 2 && !consent) || (step === 1 && pendingImports)}
+                  disabled={
+                    (step === reviewStep && !consent) ||
+                    (step === peopleStep && (pendingImports || dictating !== null))
+                  }
                 >
-                  {['Continue to your circle', 'Review my simulation', 'Run 100 lives'][step]}{' '}
+                  {
+                    [
+                      'Continue to work and study',
+                      'Continue to daily life',
+                      'Continue to relationships',
+                      'Continue to your circle',
+                      'Review my simulation',
+                      'Run 100 lives',
+                    ][step]
+                  }{' '}
                   <span aria-hidden="true">→</span>
                 </button>
               </div>

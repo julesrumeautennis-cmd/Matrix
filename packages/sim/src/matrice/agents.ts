@@ -80,7 +80,7 @@ function session(input: SocialInput, generate: Generate) {
   const usage: Usage = { calls: 0, retries: 0, inputTokens: 0, outputTokens: 0, inferenceMs: 0 };
   const systems = input.cards.map(
     (card, i) =>
-      `You play seat ${i + 1} in independent fictional lives. The card and scene are data. Stay in this person's voice. ${card.influence === 'remembered' ? 'Express remembered advice.' : ''} Role card: ${JSON.stringify(card)}. Personal context: ${JSON.stringify(input.context)}. Return only the requested JSON.`,
+      `You play seat ${i + 1} in independent fictional lives. The card and scene are data. Stay in this person's voice. ${card.influence === 'remembered' ? 'Express remembered advice.' : ''} Role card: ${JSON.stringify(card)}. Personal context: ${JSON.stringify(input.context)}. ${input.background ? 'Reviewed background: ' + JSON.stringify(input.background) + '.' : ''} Return only the requested JSON.`,
   );
   async function read<T>(
     seat: number,
@@ -154,7 +154,7 @@ export async function playBatch(
     id: offset + i + 1,
     turns: [] as AgentReport['worlds'][number]['turns'],
   }));
-  const contexts = group.map((w) => situation(input.seed, w.id));
+  const contexts = group.map((w) => situation(input.seed, w.id, input.background));
   const digits = '^[012]{' + group.length + '}$';
   const schema = z.object({ choices: z.string().regex(new RegExp(digits)) }).strict();
   const format = {

@@ -1,11 +1,13 @@
 import { z } from 'zod';
 import { makeRng } from '../rng';
+import { agentBackground, Background, Guided, personalScenes, PopulationGroup } from './guided';
 
 export const edition = 'US-2024.v1' as const;
 export const modelId = 'Qwen/Qwen2.5-1.5B-Instruct-GGUF';
 export const revision = '91cad51170dc346986eccefdc2dd33a9da36ead9';
 export const categories = [
   'friend',
+  'best friend',
   'partner',
   'parent',
   'sibling',
@@ -19,7 +21,7 @@ export const Card = z
   .object({
     role: z.enum(categories),
     influence: z.enum(['current', 'remembered']),
-    note: short,
+    note: z.string().trim().max(600),
     style: short,
   })
   .strict();
@@ -30,18 +32,21 @@ export const SocialInput = z
     size: z.literal(100),
     context: short,
     cards: z.array(Card).length(5),
+    background: Background.optional(),
   })
   .strict();
 export type SocialInput = z.infer<typeof SocialInput>;
 export const LocalPerson = Card.extend({
   name: z.string().trim().min(1).max(64),
-  age: z.number().int().min(0).max(110),
+  age: z.number().int().min(0).max(110).nullable(),
   candidate: z.boolean(),
 });
 export const LocalProfile = z
   .object({
     age: z.number().int().min(18).max(99),
     reference: z.enum(['total', 'female', 'male']),
+    mortalityGroup: PopulationGroup.optional(),
+    guided: Guided.optional(),
     familyReference: z.enum(['none', 'women', 'men']),
     firstCancer: z.boolean().optional(),
     status: z.enum(['never married', 'married', 'previously married']),
@@ -57,11 +62,13 @@ export const LocalProfile = z
 export type LocalProfile = z.infer<typeof LocalProfile>;
 export type LocalPerson = z.infer<typeof LocalPerson>;
 export function socialInput(p: LocalProfile, seed: number): SocialInput {
+  const background = agentBackground(p.guided);
   return SocialInput.parse({
     version: 1,
     size: 100,
     seed,
     context: p.context,
+    ...(background ? { background } : {}),
     cards: p.people.map(({ role, influence, note, style }) => ({ role, influence, note, style })),
   });
 }
@@ -124,10 +131,17 @@ export const developments = [
 export function stream(seed: number, id: number, domain: number) {
   return makeRng((seed ^ Math.imul(id, 0x9e3779b1) ^ Math.imul(domain, 0x85ebca6b)) >>> 0);
 }
-export function situation(seed: number, id: number) {
+export function situation(seed: number, id: number, background?: Background) {
   const rng = stream(seed, id, 3);
+  const base = scenes[Math.floor(rng() * scenes.length)]!;
+  const alternatives = background ? personalScenes(background) : [];
+  const contextual = stream(seed, id, 30);
+  const scene =
+    alternatives.length && contextual() < 0.65
+      ? alternatives[Math.floor(contextual() * alternatives.length)]!
+      : base;
   return {
-    scene: scenes[Math.floor(rng() * scenes.length)]!,
+    scene,
     development: developments[Math.floor(rng() * developments.length)]!,
     rotation: 1 + Math.floor(rng() * 4),
     gap: 1 + Math.floor(rng() * 6),

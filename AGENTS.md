@@ -21,3 +21,7 @@ Start with the [architecture](docs/matrice/ARCHITECTURE.md), [evidence register]
 ## Matrix public simulator · block R
 
 The production visitor path begins at `/forecast` and uses `/api/lab`, ephemeral Vercel Sandboxes and private Blob receipts. Test a real browser submission with synthetic WhatsApp exports through a downloadable report before shipping a provider change. Keep bearer tickets, local aliases and chat contents out of GitHub, logs and the graph. [Public architecture](docs/matrice/ARCHITECTURE.md)
+
+## Matrix guided profile · block U
+
+Verify a direct-chat import, role edits, on-device microphone transcription and a complete six-step visitor flow when changing the profile. Rebuild the project graph when evidence or data boundaries change. [Profile evidence](docs/matrice/EVIDENCE.md)

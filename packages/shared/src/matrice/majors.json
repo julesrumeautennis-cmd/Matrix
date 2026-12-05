@@ -1,0 +1,440 @@
+{
+  "Accounting": {
+    "early": 68000,
+    "mid": 97000,
+    "unemployment": 2.6,
+    "underemployment": 21.2
+  },
+  "Advertising and Public Relations": {
+    "early": 60000,
+    "mid": 92000,
+    "unemployment": 5.7,
+    "underemployment": 38.1
+  },
+  "Aerospace Engineering": {
+    "early": 85000,
+    "mid": 130000,
+    "unemployment": 2.2,
+    "underemployment": 14.7
+  },
+  "Agriculture": {
+    "early": 56000,
+    "mid": 80000,
+    "unemployment": 1.4,
+    "underemployment": 57.1
+  },
+  "Animal and Plant Sciences": {
+    "early": 46600,
+    "mid": 79000,
+    "unemployment": 2.5,
+    "underemployment": 53.5
+  },
+  "Anthropology": {
+    "early": 45000,
+    "mid": 65000,
+    "unemployment": 7.9,
+    "underemployment": 55.3
+  },
+  "Architecture": {
+    "early": 60000,
+    "mid": 91000,
+    "unemployment": 6.8,
+    "underemployment": 25.7
+  },
+  "Art History": {
+    "early": 45000,
+    "mid": 91000,
+    "unemployment": 6.7,
+    "underemployment": 45.3
+  },
+  "Biochemistry": {
+    "early": 52000,
+    "mid": 100000,
+    "unemployment": 2.7,
+    "underemployment": 42.0
+  },
+  "Biology": {
+    "early": 45000,
+    "mid": 83000,
+    "unemployment": 4.3,
+    "underemployment": 51.1
+  },
+  "Business Analytics": {
+    "early": 72000,
+    "mid": 109000,
+    "unemployment": 5.0,
+    "underemployment": 28.7
+  },
+  "Business Management": {
+    "early": 56000,
+    "mid": 82000,
+    "unemployment": 3.8,
+    "underemployment": 52.6
+  },
+  "Chemical Engineering": {
+    "early": 85000,
+    "mid": 135000,
+    "unemployment": 4.7,
+    "underemployment": 17.9
+  },
+  "Chemistry": {
+    "early": 50000,
+    "mid": 86000,
+    "unemployment": 4.3,
+    "underemployment": 42.8
+  },
+  "Civil Engineering": {
+    "early": 75000,
+    "mid": 115000,
+    "unemployment": 2.3,
+    "underemployment": 15.6
+  },
+  "Commercial Art & Graphic Design": {
+    "early": 50000,
+    "mid": 80000,
+    "unemployment": 5.7,
+    "underemployment": 37.1
+  },
+  "Communications": {
+    "early": 52000,
+    "mid": 88000,
+    "unemployment": 3.9,
+    "underemployment": 53.0
+  },
+  "Computer Engineering": {
+    "early": 90000,
+    "mid": 131000,
+    "unemployment": 7.8,
+    "underemployment": 15.8
+  },
+  "Computer Science": {
+    "early": 87000,
+    "mid": 120000,
+    "unemployment": 7.0,
+    "underemployment": 19.1
+  },
+  "Construction Services": {
+    "early": 75000,
+    "mid": 120000,
+    "unemployment": 2.2,
+    "underemployment": 17.9
+  },
+  "Criminal Justice": {
+    "early": 50000,
+    "mid": 80000,
+    "unemployment": 3.6,
+    "underemployment": 65.8
+  },
+  "Early Childhood Education": {
+    "early": 45000,
+    "mid": 52000,
+    "unemployment": 6.6,
+    "underemployment": 22.3
+  },
+  "Earth Sciences": {
+    "early": 50000,
+    "mid": 75000,
+    "unemployment": 3.8,
+    "underemployment": 31.4
+  },
+  "Economics": {
+    "early": 72000,
+    "mid": 115000,
+    "unemployment": 3.5,
+    "underemployment": 33.1
+  },
+  "Electrical Engineering": {
+    "early": 82000,
+    "mid": 123000,
+    "unemployment": 3.2,
+    "underemployment": 21.1
+  },
+  "Elementary Education": {
+    "early": 45000,
+    "mid": 55000,
+    "unemployment": 1.2,
+    "underemployment": 16.2
+  },
+  "Engineering Technologies": {
+    "early": 65000,
+    "mid": 104000,
+    "unemployment": 1.7,
+    "underemployment": 44.4
+  },
+  "English Language": {
+    "early": 48000,
+    "mid": 76000,
+    "unemployment": 6.1,
+    "underemployment": 48.5
+  },
+  "Environmental Studies": {
+    "early": 50000,
+    "mid": 80000,
+    "unemployment": 6.3,
+    "underemployment": 50.5
+  },
+  "Ethnic Studies": {
+    "early": 52000,
+    "mid": 90000,
+    "unemployment": 4.9,
+    "underemployment": 49.6
+  },
+  "Family and Consumer Sciences": {
+    "early": 48000,
+    "mid": 65000,
+    "unemployment": 4.3,
+    "underemployment": 45.6
+  },
+  "Finance": {
+    "early": 70000,
+    "mid": 112000,
+    "unemployment": 2.8,
+    "underemployment": 27.8
+  },
+  "Fine Arts": {
+    "early": 45000,
+    "mid": 72000,
+    "unemployment": 7.7,
+    "underemployment": 58.9
+  },
+  "Foreign Language": {
+    "early": 48000,
+    "mid": 77000,
+    "unemployment": 1.6,
+    "underemployment": 54.0
+  },
+  "General Business": {
+    "early": 60000,
+    "mid": 90000,
+    "unemployment": 4.3,
+    "underemployment": 50.4
+  },
+  "General Education": {
+    "early": 45000,
+    "mid": 56000,
+    "unemployment": 2.6,
+    "underemployment": 28.1
+  },
+  "General Engineering": {
+    "early": 75000,
+    "mid": 105000,
+    "unemployment": 4.5,
+    "underemployment": 31.1
+  },
+  "General Social Sciences": {
+    "early": 45200,
+    "mid": 75000,
+    "unemployment": 2.3,
+    "underemployment": 38.0
+  },
+  "Geography": {
+    "early": 50000,
+    "mid": 88000,
+    "unemployment": 1.6,
+    "underemployment": 43.0
+  },
+  "Health Services": {
+    "early": 50000,
+    "mid": 67000,
+    "unemployment": 3.8,
+    "underemployment": 45.1
+  },
+  "History": {
+    "early": 47500,
+    "mid": 80000,
+    "unemployment": 4.3,
+    "underemployment": 50.1
+  },
+  "Industrial Engineering": {
+    "early": 83000,
+    "mid": 100000,
+    "unemployment": 4.2,
+    "underemployment": 31.7
+  },
+  "Information Systems & Management": {
+    "early": 67000,
+    "mid": 100000,
+    "unemployment": 6.0,
+    "underemployment": 25.6
+  },
+  "Interdisciplinary Studies": {
+    "early": 52000,
+    "mid": 80000,
+    "unemployment": 3.9,
+    "underemployment": 45.2
+  },
+  "International Affairs": {
+    "early": 64000,
+    "mid": 90000,
+    "unemployment": 6.1,
+    "underemployment": 45.2
+  },
+  "Journalism": {
+    "early": 49000,
+    "mid": 87000,
+    "unemployment": 2.3,
+    "underemployment": 43.3
+  },
+  "Leisure and Hospitality": {
+    "early": 45000,
+    "mid": 75000,
+    "unemployment": 2.7,
+    "underemployment": 58.1
+  },
+  "Liberal Arts": {
+    "early": 45000,
+    "mid": 75000,
+    "unemployment": 3.8,
+    "underemployment": 54.6
+  },
+  "Marketing": {
+    "early": 60000,
+    "mid": 100000,
+    "unemployment": 4.4,
+    "underemployment": 49.3
+  },
+  "Mass Media": {
+    "early": 50000,
+    "mid": 80000,
+    "unemployment": 5.2,
+    "underemployment": 52.1
+  },
+  "Mathematics": {
+    "early": 70000,
+    "mid": 100000,
+    "unemployment": 5.8,
+    "underemployment": 26.2
+  },
+  "Mechanical Engineering": {
+    "early": 80000,
+    "mid": 120000,
+    "unemployment": 4.4,
+    "underemployment": 20.1
+  },
+  "Medical Technicians": {
+    "early": 62000,
+    "mid": 80000,
+    "unemployment": 6.2,
+    "underemployment": 47.0
+  },
+  "Miscellaneous Biological Science": {
+    "early": 46000,
+    "mid": 80000,
+    "unemployment": 4.4,
+    "underemployment": 46.9
+  },
+  "Miscellaneous Education": {
+    "early": 48000,
+    "mid": 60000,
+    "unemployment": 1.1,
+    "underemployment": 24.5
+  },
+  "Miscellaneous Engineering": {
+    "early": 75000,
+    "mid": 105000,
+    "unemployment": 3.7,
+    "underemployment": 26.4
+  },
+  "Miscellaneous Physical Sciences": {
+    "early": 60000,
+    "mid": 81000,
+    "unemployment": 2.5,
+    "underemployment": 22.5
+  },
+  "Miscellaneous Technologies": {
+    "early": 54000,
+    "mid": 96000,
+    "unemployment": 3.6,
+    "underemployment": 49.0
+  },
+  "Nursing": {
+    "early": 70000,
+    "mid": 87000,
+    "unemployment": 2.1,
+    "underemployment": 12.8
+  },
+  "Nutrition Sciences": {
+    "early": 50000,
+    "mid": 70000,
+    "unemployment": 4.5,
+    "underemployment": 48.3
+  },
+  "Performing Arts": {
+    "early": 44000,
+    "mid": 75000,
+    "unemployment": 7.0,
+    "underemployment": 63.9
+  },
+  "Pharmacy": {
+    "early": 40000,
+    "mid": 85000,
+    "unemployment": 5.6,
+    "underemployment": 30.5
+  },
+  "Philosophy": {
+    "early": 52000,
+    "mid": 80000,
+    "unemployment": 5.1,
+    "underemployment": 47.1
+  },
+  "Physics": {
+    "early": 67000,
+    "mid": 105000,
+    "unemployment": 6.6,
+    "underemployment": 29.1
+  },
+  "Political Science": {
+    "early": 52000,
+    "mid": 100000,
+    "unemployment": 4.5,
+    "underemployment": 48.7
+  },
+  "Psychology": {
+    "early": 45000,
+    "mid": 72000,
+    "unemployment": 5.0,
+    "underemployment": 48.3
+  },
+  "Public Policy and Law": {
+    "early": 55000,
+    "mid": 80000,
+    "unemployment": 2.2,
+    "underemployment": 45.5
+  },
+  "Secondary Education": {
+    "early": 45300,
+    "mid": 62000,
+    "unemployment": 2.1,
+    "underemployment": 21.7
+  },
+  "Social Services": {
+    "early": 43000,
+    "mid": 60000,
+    "unemployment": 1.9,
+    "underemployment": 30.1
+  },
+  "Sociology": {
+    "early": 49900,
+    "mid": 79000,
+    "unemployment": 4.6,
+    "underemployment": 52.0
+  },
+  "Special Education": {
+    "early": 46000,
+    "mid": 56000,
+    "unemployment": 0.7,
+    "underemployment": 16.0
+  },
+  "Theology and Religion": {
+    "early": 41600,
+    "mid": 66000,
+    "unemployment": 3.1,
+    "underemployment": 47.5
+  },
+  "Treatment Therapy": {
+    "early": 50000,
+    "mid": 70000,
+    "unemployment": 2.6,
+    "underemployment": 39.1
+  }
+}

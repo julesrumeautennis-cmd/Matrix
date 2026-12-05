@@ -1,16 +1,22 @@
 import { categories, type LocalPerson } from '../../../../packages/shared/src/matrice/contracts';
+import Dictation from './Dictation';
 export default function CircleCard({
   person,
   index,
   onChange,
+  onDictating,
+  language,
 }: {
   person: LocalPerson;
   index: number;
+  language: string;
   onChange: (p: LocalPerson) => void;
+  onDictating: (busy: boolean) => void;
 }) {
   const eligible =
+    person.age !== null &&
     person.age >= 18 &&
-    ['partner', 'friend', 'colleague', 'other'].includes(person.role) &&
+    ['partner', 'friend', 'best friend', 'colleague', 'other'].includes(person.role) &&
     person.influence === 'current';
   const update = (patch: Partial<LocalPerson>) => onChange({ ...person, ...patch });
   return (
@@ -32,25 +38,30 @@ export default function CircleCard({
         <label>
           Relationship
           <select
+            aria-label="Relationship"
             value={person.role}
             onChange={(e) =>
               update({ role: e.target.value as LocalPerson['role'], candidate: false })
             }
           >
             {categories.map((r) => (
-              <option key={r}>{r}</option>
+              <option key={r} value={r}>
+                {r.charAt(0).toUpperCase() + r.slice(1)}
+              </option>
             ))}
           </select>
         </label>
         <label>
-          Age now or when last known
+          Age, if known
           <input
             type="number"
             min="0"
             max="110"
-            required
-            value={person.age < 0 ? '' : person.age}
-            onChange={(e) => update({ age: e.target.value === '' ? -1 : Number(e.target.value) })}
+            value={person.age ?? ''}
+            onChange={(e) => {
+              const age = e.target.value === '' ? null : Number(e.target.value);
+              update({ age, candidate: age !== null && age >= 18 && person.candidate });
+            }}
           />
         </label>
         <label>
@@ -66,15 +77,28 @@ export default function CircleCard({
           </select>
         </label>
       </div>
-      <label>
-        How do they respond when plans change?
-        <input
-          maxLength={240}
+      <div className="person-description">
+        <label htmlFor={'person-note-' + index}>How would you describe them?</label>
+        <textarea
+          id={'person-note-' + index}
+          maxLength={600}
+          rows={3}
           value={person.note}
           onChange={(e) => update({ note: e.target.value })}
-          placeholder="They suggest a new date and check in afterwards."
+          placeholder="When you need help, what would they say or do?"
         />
-      </label>
+        <Dictation
+          name={person.name || 'person ' + (index + 1)}
+          language={language}
+          full={person.note.length >= 600}
+          onDictating={onDictating}
+          onText={(text) => {
+            const combined = [person.note.trim(), text].filter(Boolean).join(' ');
+            update({ note: combined.slice(0, 600) });
+            return combined.length <= 600;
+          }}
+        />
+      </div>
       {eligible && (
         <label className="mf-check">
           <input
