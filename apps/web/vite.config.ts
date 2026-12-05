@@ -1,5 +1,6 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { matrice } from './api/matrice';
 import react from '@vitejs/plugin-react';
 import { mcp } from './api/mcp';
@@ -49,11 +50,27 @@ function devApi(path: string, handler: (r: Request, local: boolean) => Promise<R
   };
 }
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, resolve(__dirname, '../..'), 'MATRICE_');
-  for (const key of ['MATRICE_GITHUB_TOKEN', 'MATRICE_ACCESS_TOKEN'])
+  const env = loadEnv(mode, resolve(__dirname, '../..'), '');
+  for (const key of [
+    'MATRICE_GITHUB_TOKEN',
+    'MATRICE_ACCESS_TOKEN',
+    'BLOB_READ_WRITE_TOKEN',
+    'VERCEL_OIDC_TOKEN',
+    'MATRIX_MODEL_SNAPSHOT',
+    'VERCEL_PROJECT_ID',
+    'VERCEL_TEAM_ID',
+  ])
     if (env[key]) process.env[key] ??= env[key];
   return {
-    plugins: [react(), devApi('/api/mcp', mcp), devApi('/api/matrice', matrice)],
+    plugins: [
+      react(),
+      devApi('/api/mcp', mcp),
+      devApi('/api/matrice', matrice),
+      devApi('/api/lab', async (req) => {
+        const path = pathToFileURL(resolve(__dirname, 'api/dist/lab.bundle.mjs')).href;
+        return (await import(/* @vite-ignore */ path)).default.fetch(req);
+      }),
+    ],
     build: { chunkSizeWarningLimit: 1500 },
   };
 });

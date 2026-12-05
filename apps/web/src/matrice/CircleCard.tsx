@@ -1,6 +1,4 @@
-import { useState } from 'react';
 import { categories, type LocalPerson } from '../../../../packages/shared/src/matrice/contracts';
-import { readWhatsApp, styleSummary, type ChatStat } from './whatsapp';
 export default function CircleCard({
   person,
   index,
@@ -10,8 +8,6 @@ export default function CircleCard({
   index: number;
   onChange: (p: LocalPerson) => void;
 }) {
-  const [authors, setAuthors] = useState<Map<string, ChatStat>>(),
-    [error, setError] = useState('');
   const eligible =
     person.age >= 18 &&
     ['partner', 'friend', 'colleague', 'other'].includes(person.role) &&
@@ -89,65 +85,14 @@ export default function CircleCard({
           Include this adult in fictional partner scenarios
         </label>
       )}
-      <details>
-        <summary>Use a WhatsApp export</summary>
-        <p>
-          In the one-to-one chat, choose Export chat, then Without media. Select the .txt or .zip
-          and the person who wrote the messages.
-        </p>
-        <input
-          aria-label={'WhatsApp export for person ' + (index + 1)}
-          type="file"
-          accept=".txt,.zip"
-          onChange={async (e) => {
-            const f = e.target.files?.[0];
-            e.target.value = '';
-            if (!f) return;
-            setError('');
-            setAuthors(undefined);
-            update({ style: '' });
-            try {
-              setAuthors(await readWhatsApp(f));
-            } catch (e) {
-              setError(e instanceof Error ? e.message : 'Could not read the export.');
-            }
-          }}
-        />
-        {authors && (
-          <label>
-            Message author
-            <select
-              defaultValue=""
-              onChange={(e) => {
-                const stat = authors.get(e.target.value);
-                update({ style: stat ? styleSummary(stat) : '' });
-              }}
-            >
-              <option value="">Choose the person</option>
-              {[...authors].map(([name, s]) => (
-                <option key={name} value={name}>
-                  {name} · {s.count} messages
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        {person.style && (
-          <div className="mf-note">
-            {person.style}{' '}
-            <button
-              type="button"
-              onClick={() => {
-                update({ style: '' });
-                setAuthors(undefined);
-              }}
-            >
-              Remove summary
-            </button>
-          </div>
-        )}
-        {error && <p role="alert">{error}</p>}
-      </details>
+      {person.style && (
+        <div className="mf-note">
+          <small>WhatsApp summary · {person.style}</small>{' '}
+          <button type="button" onClick={() => update({ style: '' })}>
+            Remove summary
+          </button>
+        </div>
+      )}
     </fieldset>
   );
 }

@@ -1,6 +1,6 @@
 # Hosted verification
 
-Two fictional profiles completed the full 100-life simulation on December 4, 2026 (Chicago). Both used five Qwen agents, two turns per person per life and twenty lives per worker. The time shown includes queueing, setup, inference and collection.
+Two fictional profiles on the earlier GitHub Actions benchmark completed the full 100-life simulation on December 4, 2026 (Chicago). Both used five Qwen agents, two turns per person per life and twenty lives per worker. The time shown includes queueing, setup, inference and collection.
 
 | Run | Seed | Elapsed | Model decisions | Fallbacks | Completions | Input tokens | Output tokens |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -18,3 +18,12 @@ In the published run 70 lives included a first marriage before 40. Of those, 29 
 The published example opts into first-cancer scenarios. For someone alive and cancer-free at 24 in the combined reference, the fitted probability before age 85 is 33.65%. In the same 100 histories, 32 had a first diagnosis before death or 85. Life 010 had one at 57. This optional local calculation uses the original agent decisions and independently seeded event times. The age within a band is simulated. [National Cancer Institute DevCan](https://surveillance.cancer.gov/devcan/)
 
 The web form accepted a synthetic one-to-one WhatsApp export, summarized the selected author's two messages and submitted the reviewed counts to the runner. The browser request contained no chat excerpts. Refreshing the page recovered the same run ticket. The resulting JSON was downloaded from the live report. On a 390-pixel viewport the page fit without horizontal overflow. The published example can also be opened from the form without starting a job. [Saved example with 100 histories](../../apps/web/public/data/matrice-benchmark.json) · [Two-page report showing life 032](../../output/pdf/matrice-100-lives.pdf)
+
+
+## Public Vercel runner
+
+A fictional run with seed 6712396 on the four-vCPU Vercel Sandbox completed in 549.6 seconds, including startup. It returned five model-written voices, 1,000 model decisions, zero fallbacks and zero retries. The 55 requests used 23,112 input tokens and 1,877 output tokens. The run used the compact decision format and the model-only snapshot. The initial array-format trial took 1,000.7 seconds and used 360 fallback decisions. Timings vary with profile and available compute.
+
+This project uses the Hobby plan. Its included monthly Sandbox allowance is 5 active vCPU-hours. When the allowance is exhausted, Vercel pauses new sandbox creation until the billing cycle resets. One visitor run uses several vCPUs concurrently. The private Blob store and model snapshot also use their respective allowances. [Current quotas and pricing](https://vercel.com/docs/sandbox/pricing)
+
+A second run began in a desktop browser on a Vercel Preview deployment. The visitor selected a synthetic .txt export and a ZIP, matched two authors, reviewed the outgoing cards and refreshed during inference. The result arrived in 397.3 seconds with 55 completions, 24,511 input tokens, 1,907 output tokens, 1,000 model decisions and zero fallbacks. The acceptance check inspected the downloaded JSON, selected life 032 and replayed its exchanges. In a 390-pixel browser, the home, profile, circle, review and report fit the viewport. A print of the fictional example contained the selected life, dialogue provenance and run receipt.

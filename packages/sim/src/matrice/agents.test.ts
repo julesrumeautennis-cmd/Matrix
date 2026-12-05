@@ -106,9 +106,9 @@ it('passes a peer’s actual words into the second round, retries malformed outp
     else if (prompt.includes('original situation')) {
       replies++;
       expect(prompt).toMatch(/Seat \d offer [012]/);
-      answer = { choices: Array(20).fill(1) };
+      answer = { choices: '1'.repeat(20) };
     } else if (bad++ < 2) answer = { choices: [] };
-    else answer = { choices: Array(20).fill(0) };
+    else answer = { choices: '0'.repeat(20) };
     return { value: JSON.stringify(answer), input: 2, output: 1 };
   };
   const result = await runAgents(input, read);

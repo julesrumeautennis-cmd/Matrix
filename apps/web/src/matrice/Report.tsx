@@ -12,6 +12,8 @@ import { peerOf, situation } from '../../../../packages/shared/src/matrice/contr
 import { firstCancerRisk, includesCancer } from '../../../../packages/shared/src/matrice/cancer';
 import { exportReport, type Saved } from './reportFile';
 
+import Replay from './Replay';
+
 const pct = (n: number) =>
   new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(100 * n) + '%';
 export default function Report({ saved, reset }: { saved: Saved; reset: () => void }) {
@@ -73,6 +75,22 @@ export default function Report({ saved, reset }: { saved: Saved; reset: () => vo
         <div className="mf-actions">
           <button onClick={save}>Download report</button>{' '}
           <button onClick={() => window.print()}>Print / PDF</button>
+        </div>
+      </div>
+      <div className="report-summary">
+        <div>
+          <span>Lives simulated</span>
+          <strong>{lives.length}</strong>
+        </div>
+        <div>
+          <span>Population median age at death</span>
+          <strong>{ageLabel(quantile(curve, 0.5))}</strong>
+        </div>
+        <div>
+          <span>Agent decisions from Qwen</span>
+          <strong>
+            {modelTurns.toLocaleString()} <small>/ 1,000</small>
+          </strong>
         </div>
       </div>
       <section>
@@ -249,33 +267,44 @@ export default function Report({ saved, reset }: { saved: Saved; reset: () => vo
           At {p.age}, {s.scene.charAt(0).toLowerCase() + s.scene.slice(1)} At {selected.secondAge},{' '}
           {s.development.charAt(0).toLowerCase() + s.development.slice(1)}
         </p>
-        {p.people.map((person, i) => {
-          const t = selected.turns[i]!,
-            peer = peerOf(i, s.rotation),
-            to = (i + 5 - s.rotation) % 5;
-          return (
-            <div className="mf-exchange" key={i}>
-              <h3>
-                {person.name}{' '}
-                <small>
-                  {person.influence === 'remembered' ? 'remembered perspective' : person.role}
-                </small>
-              </h3>
-              <p>
-                To {p.people[to]!.name} · “{a.voices[i]!.offer[t.offer]}”{' '}
-                <small>
-                  Decision {t.offerSource} · wording {a.voices[i]!.source}
-                </small>
-              </p>
-              <p>
-                Reply to {p.people[peer]!.name} · “{a.voices[i]!.reply[t.reply]}”{' '}
-                <small>
-                  Decision {t.replySource} · wording {a.voices[i]!.source}
-                </small>
-              </p>
-            </div>
-          );
-        })}
+        <Replay
+          key={selected.id}
+          report={a}
+          people={p.people}
+          index={index}
+          age={p.age}
+          nextAge={selected.secondAge}
+        />
+        <details className="full-exchanges">
+          <summary>Read all ten exchanges and their provenance</summary>
+          {p.people.map((person, i) => {
+            const t = selected.turns[i]!,
+              peer = peerOf(i, s.rotation),
+              to = (i + 5 - s.rotation) % 5;
+            return (
+              <div className="mf-exchange" key={i}>
+                <h3>
+                  {person.name}{' '}
+                  <small>
+                    {person.influence === 'remembered' ? 'remembered perspective' : person.role}
+                  </small>
+                </h3>
+                <p>
+                  To {p.people[to]!.name} · “{a.voices[i]!.offer[t.offer]}”{' '}
+                  <small>
+                    Decision {t.offerSource} · wording {a.voices[i]!.source}
+                  </small>
+                </p>
+                <p>
+                  Reply to {p.people[peer]!.name} · “{a.voices[i]!.reply[t.reply]}”{' '}
+                  <small>
+                    Decision {t.replySource} · wording {a.voices[i]!.source}
+                  </small>
+                </p>
+              </div>
+            );
+          })}
+        </details>
       </section>
       <section>
         <h2>Run receipt</h2>
@@ -290,7 +319,15 @@ export default function Report({ saved, reset }: { saved: Saved; reset: () => vo
           {a.usage.inputTokens.toLocaleString()} input and {a.usage.outputTokens.toLocaleString()}{' '}
           output tokens. {Math.round(a.usage.inferenceMs / 1000)} seconds of combined agent
           processing, {Math.round(saved.elapsedMs / 1000)} seconds to completion.{' '}
-          <a href={saved.url}>GitHub job</a>
+          {saved.provider ? (
+            <>
+              Hosted by Vercel Sandbox · receipt <code>{saved.receipt}</code>.
+            </>
+          ) : saved.fictionalExample ? (
+            'Recorded hosted benchmark on a fictional profile.'
+          ) : (
+            <a href={saved.url}>GitHub job</a>
+          )}
         </p>
       </section>
       <button type="button" onClick={reset}>

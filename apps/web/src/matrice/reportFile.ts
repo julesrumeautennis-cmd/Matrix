@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LiveState } from '../../../../packages/shared/src/matrice/live';
 import {
   cancerHorizon,
   firstCancerRisk,
@@ -27,10 +28,16 @@ export const Saved = z
     profile: LocalProfile,
     clinical: Clinical.optional(),
     agents: AgentReport,
-    url: jobLink,
+    url: jobLink.optional(),
+    provider: z.literal('vercel-sandbox').optional(),
+    receipt: z
+      .string()
+      .regex(/^[a-f0-9]{12}$/)
+      .optional(),
     elapsedMs: z.number().nonnegative(),
     finishedAt: z.string().datetime(),
   })
+  .refine((d) => Boolean(d.url || (d.provider && d.receipt)), 'An execution receipt is required.')
   .refine(
     (d) => !(d.profile.firstCancer && d.clinical?.cancer),
     'A first-diagnosis scenario requires no prior invasive cancer.',
@@ -77,33 +84,43 @@ export function exportReport(saved: Saved) {
 }
 export const Pending = z.object({
   ticket: z.string().uuid(),
-  id: z.number().int().positive().optional(),
-  url: jobLink.optional(),
+  acknowledged: z.boolean().optional(),
   seed: z.number().int().nonnegative(),
   profile: LocalProfile,
   clinical: Clinical.optional(),
   started: z.number().positive(),
 });
 export type Pending = z.infer<typeof Pending>;
-export const JobState = z.object({
-  ticket: z.string().uuid(),
-  id: z.number().int().positive().optional(),
-  url: jobLink.optional(),
-  state: z.enum(['queued', 'running', 'failed', 'complete']),
-  error: z.string().optional(),
-  report: AgentReport.optional(),
-  durationMs: z.number().nonnegative().optional(),
-});
-export async function requestJob(url: string, code: string, params: RequestInit = {}) {
-  const r = await fetch(url, {
+export const JobState = LiveState.and(
+  z.object({
+    provider: z.literal('vercel-sandbox'),
+    receipt: z.string().regex(/^[a-f0-9]{12}$/),
+  }),
+);
+export class JobError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+export async function requestJob(ticket: string, params: RequestInit = {}) {
+  const r = await fetch('/api/lab', {
     ...params,
     headers: {
       'Content-Type': 'application/json',
-      ...(code ? { Authorization: 'Bearer ' + code } : {}),
+      Authorization: 'Bearer ' + ticket,
       ...params.headers,
     },
   });
-  const d = await r.json();
-  if (!r.ok) throw Error(typeof d.error === 'string' ? d.error : 'The server is unavailable.');
+  const d = await r.json().catch(() => {
+    throw new JobError('The run service is temporarily unavailable. Retry the same run.', r.status);
+  });
+  if (!r.ok)
+    throw new JobError(
+      typeof d.error === 'string' ? d.error : 'The server is unavailable.',
+      r.status,
+    );
   return JobState.parse(d);
 }

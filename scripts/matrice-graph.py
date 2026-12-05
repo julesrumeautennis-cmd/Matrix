@@ -93,9 +93,9 @@ concept("memory", "Per-life agent memory", AGENT, "Index memory",
 concept("origin", "Per-turn provenance", AGENT, "per-turn model",
         "Each turn records the model or deterministic fallback origin.")
 concept("privacy", "Browser-only profile data", ARCH, "Full archives",
-        "Local parsing produces reviewed role cards. The workflow receives these cards and compact scenes.")
-concept("retention", "One-day result artifact", ARCH, "one day",
-        "The private run artifact expires after one day. An exported report preserves the responses.")
+        "Local parsing produces reviewed role cards. The hosted sandbox receives the reviewed role context.")
+concept("retention", "One-day private result", ARCH, "one day",
+        "The private result object expires after one day. An exported report preserves the responses.")
 concept("validation", "Zod validation", RULES, "Zod",
         "HTTP inputs, profiles, runs and model responses use schema validation.")
 concept("delivery", "Required CI check", RULES, "check requis",

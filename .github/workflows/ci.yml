@@ -18,6 +18,11 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: Load the hosted function with ESM interop disabled
+        run: >-
+          node --no-experimental-require-module --input-type=module
+          -e "import assert from 'node:assert/strict'; import lab from './apps/web/api/dist/lab.bundle.mjs';
+          assert.equal((await lab.fetch(new Request('https://example.org/api/lab'))).status,401);"
       - name: Install Bruin v0.11.832
         run: |
           base=https://github.com/bruin-data/bruin/releases/download/v0.11.832
@@ -30,3 +35,34 @@ jobs:
       - run: bruin validate bruin/eulogy
       - run: bruin run bruin/eulogy
       - run: bash bruin/export.sh && git diff --exit-code -- apps/web/public/data/marts.json
+
+  deploy:
+    name: production
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: matrix-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Install the pinned deployment CLI
+        run: npm install --global vercel@68.6.0
+      - uses: vercel/authenticate-cli-action@1d60c0e74a487523ecfe0345df7d8045e187d70a
+        with:
+          team: ${{ vars.VERCEL_ORG_ID }}
+          audience: https://github.com/julesrumeautennis-cmd
+      - name: Deploy the tested commit
+        run: vercel deploy --prod --yes --non-interactive
+      - name: Check the public alias, example and run service
+        run: node scripts/check-public-site.mjs

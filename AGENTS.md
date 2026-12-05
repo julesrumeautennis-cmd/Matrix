@@ -17,3 +17,7 @@ Une intégration dégradée porte `DEGRADED` dans le titre de sa PR. Les valeurs
 ## Matrice · blocks N through Q
 
 Start with the [architecture](docs/matrice/ARCHITECTURE.md), [evidence register](docs/matrice/EVIDENCE.md) and [agent contracts](packages/sim/AGENTS.md). Block N defines the engine and contracts, block O covers personal inputs and reports, block P operates the parallel hosted workers, and block Q models first cancer diagnoses with competing risks. The [verified runs](docs/matrice/VERIFICATION.md) record reproducible examples, timings and compute costs. The [project graph](docs/matrice/graph/README.md) indexes design decisions and research documents. Keep private conversations, job inputs, personal reports, model weights and credentials outside it.
+
+## Matrix public simulator · block R
+
+The production visitor path begins at `/forecast` and uses `/api/lab`, ephemeral Vercel Sandboxes and private Blob receipts. Test a real browser submission with synthetic WhatsApp exports through a downloadable report before shipping a provider change. Keep bearer tickets, local aliases and chat contents out of GitHub, logs and the graph. [Public architecture](docs/matrice/ARCHITECTURE.md)

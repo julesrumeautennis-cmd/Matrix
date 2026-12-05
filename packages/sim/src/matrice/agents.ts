@@ -50,7 +50,7 @@ export const readRunner: Generate = async (system, prompt, format, maxTokens, se
   const response = await fetch('http://127.0.0.1:8099/v1/chat/completions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    signal: AbortSignal.timeout(60000),
+    signal: AbortSignal.timeout(150000),
     body: JSON.stringify({
       model: 'matrice',
       messages: [
@@ -116,7 +116,11 @@ function session(input: SocialInput, generate: Generate) {
     finish: () => ({ ...usage, inferenceMs: Math.round(performance.now() - started) }),
   };
 }
-export async function createVoices(input: SocialInput, generate: Generate = readRunner) {
+export async function createVoices(
+  input: SocialInput,
+  generate: Generate = readRunner,
+  onVoice?: (seat: number) => void,
+) {
   const reader = session(input, generate),
     read = reader.read;
   const voices: AgentReport['voices'] = [];
@@ -131,6 +135,7 @@ export async function createVoices(input: SocialInput, generate: Generate = read
       () => fallbackVoice,
     );
     voices.push({ ...response.value, source: response.source });
+    onVoice?.(seat);
   }
   return { voices, usage: reader.finish(), seed: input.seed };
 }
@@ -139,6 +144,7 @@ export async function playBatch(
   voices: AgentReport['voices'],
   offset: number,
   generate: Generate = readRunner,
+  onChoices?: (seat: number, count: number) => void,
 ) {
   if (!Number.isInteger(offset) || offset < 0 || offset >= input.size || offset % batchSize !== 0)
     throw Error('Unknown life batch.');
@@ -149,59 +155,60 @@ export async function playBatch(
     turns: [] as AgentReport['worlds'][number]['turns'],
   }));
   const contexts = group.map((w) => situation(input.seed, w.id));
-  const schema = z.object({ choices: z.array(Choice).length(group.length) }).strict();
+  const digits = '^[012]{' + group.length + '}$';
+  const schema = z.object({ choices: z.string().regex(new RegExp(digits)) }).strict();
   const format = {
     type: 'object',
-    properties: {
-      choices: {
-        type: 'array',
-        items: { type: 'integer', enum: [0, 1, 2] },
-        minItems: group.length,
-        maxItems: group.length,
-      },
-    },
+    properties: { choices: { type: 'string', pattern: digits } },
     required: ['choices'],
     additionalProperties: false,
   };
   for (const phase of ['offer', 'reply'] as const) {
     for (const seat of input.cards.keys()) {
+      // Repeated scenes and dialogue share one prompt entry. Each life retains its own memory and peer.
+      const glossary = new Map<string, number>();
+      function term(value: string) {
+        if (!glossary.has(value)) glossary.set(value, glossary.size);
+        return glossary.get(value)!;
+      }
       const rows = group.map((w, k) => {
         const s = contexts[k]!;
-        if (phase === 'offer') return [w.id, s.scene, s.pressure];
+        if (phase === 'offer') return [term(s.scene), term(s.pressure)];
         const peer = peerOf(seat, s.rotation),
           their = w.turns[peer]!,
           own = w.turns[seat]!;
         return [
-          w.id,
-          s.scene,
-          s.development,
-          voices[seat]!.offer[own.offer],
-          input.cards[peer]!.role,
-          voices[peer]!.offer[their.offer],
+          term(s.scene),
+          term(s.development),
+          term(voices[seat]!.offer[own.offer]!),
+          term(input.cards[peer]!.role),
+          term(voices[peer]!.offer[their.offer]!),
         ];
       });
       const directions =
         phase === 'offer'
-          ? 'Each row is [life, situation, schedule]. Choose 0 offer support, 1 ask to discuss, 2 set a boundary.'
-          : 'Each row is [life, original situation, new situation, your remembered line, incoming peer role, their actual message]. Respond to that peer. Choose 0 accept, 1 counteroffer, 2 decline.';
+          ? 'Each row is [situation, schedule]. Choose 0 offer support, 1 ask to discuss, 2 set a boundary.'
+          : 'Each row is [original situation, new situation, your remembered line, incoming peer role, their actual message]. Respond to that peer. Choose 0 accept, 1 counteroffer, 2 decline.';
       const result = await read(
         seat,
-        `${directions} Write choices in row order, one integer per independent life.\n${JSON.stringify(rows)}`,
+        `${directions} Glossary indices start at zero. Write one digit per row in order, as a single string.\nGlossary: ${JSON.stringify([...glossary.keys()])}\nRows: ${rows.map((row) => row.join(' ')).join(' | ')}`,
         format,
         schema,
         96,
         100 + offset * 20 + seat * 2 + Number(phase === 'reply'),
         () => ({
-          choices: group.map(
-            (w) =>
-              Math.floor(
-                stream(input.seed, w.id, 20 + seat * 2 + Number(phase === 'reply'))() * 3,
-              ) as Choice,
-          ),
+          choices: group
+            .map(
+              (w) =>
+                Math.floor(
+                  stream(input.seed, w.id, 20 + seat * 2 + Number(phase === 'reply'))() * 3,
+                ) as Choice,
+            )
+            .join(''),
         }),
       );
       group.forEach((w, k) => {
-        const choice = result.value.choices[k]!;
+        const choice = Choice.parse(Number(result.value.choices[k]));
         if (phase === 'offer')
           w.turns.push({
             offer: choice,
@@ -214,6 +221,7 @@ export async function playBatch(
           w.turns[seat]!.replySource = result.source;
         }
       });
+      onChoices?.(seat, group.length);
     }
   }
   return { worlds: group, usage: reader.finish(), seed: input.seed };

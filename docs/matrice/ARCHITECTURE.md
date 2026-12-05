@@ -1,6 +1,6 @@
 # Matrice architecture
 
-Matrice follows 100 possible futures for one adult and five influential people. The browser owns the profile, writes the population report and opens any individual life. Private GitHub Actions runners host Qwen for the duration of the job. The shared seed identifies the same fictional situations in the browser and on the runners. A laptop runs the interface and needs no model weights. The original Matrix film remains accessible from setup.
+Matrice follows 100 possible futures for one adult and five influential people. The browser owns the profile, writes the population report and opens any individual life. An isolated Vercel Sandbox runs Qwen for the current visitor. A shared seed recreates each fictional situation on the server and in the browser. The public page can also open a prerecorded example with its own receipt.
 
 ```mermaid
 flowchart LR
@@ -8,14 +8,15 @@ flowchart LR
   sources[Versioned NCHS, NSFG, ACS and SEER tables] --> world
   export[WhatsApp export] --> parser[Local sender selection and style counts]
   parser --> approval[Five reviewed role cards]
-  approval --> api[Server dispatch]
-  api --> runner[Private GitHub runner with Qwen and llama.cpp]
+  approval --> api[Private ticket and run claim]
+  api --> runner[Ephemeral Vercel Sandbox with Qwen and llama.cpp]
   world --> scenes[Numbered fictional situations]
   scenes --> api
   runner --> offers[Five independent offers per life]
   offers --> replies[Five replies using memory and a peer's offer]
   replies --> artifact[Validated decisions and provenance]
-  artifact --> report[Age distribution and individual timelines]
+  artifact --> state[Private Blob progress and results]
+  state --> report[Age distribution and individual timelines]
   world --> report
 ```
 
@@ -35,10 +36,14 @@ An agent has a reviewed role card and a separate memory for every life. For each
 
 ## Transport and data lifetime
 
-The browser derives role cards from either manual descriptions or a selected author in a one-to-one WhatsApp text export. It previews the outgoing role cards. Full archives, names entered as labels, clinical answers and school selections stay in the browser. The GitHub job receives compact scene data and reviewed role text, which can contain whatever a user types. Its inputs are visible to private repository collaborators. The report artifact expires after one day. The job URL is visible in the UI. A saved JSON report can be opened locally. Research uses versioned public releases and never searches for an individual.
+The browser derives role cards from manual descriptions or a selected author in each one-to-one WhatsApp export. Up to five exports can be reviewed together. Full archives, file names, local aliases, clinical answers and school selections stay in the browser. Users preview the exact JSON sent to the model, including any personal details they put into free text. A client-generated, unguessable bearer ticket is hashed for storage. A fixed run claim prevents duplicate work across retries and binds a ticket to one input signature. The worker receives a grant limited to writing that single result. Private Blob progress, the result and run claim expire after one day. Tab session storage supports refresh and report recovery. Users can download their own complete report.
 
 ## Operation
 
-The control server dispatches a fixed workflow and fetches its private artifact. The normal local route uses the signed-in GitHub CLI. Hosted control servers need a repository-scoped credential and a private access code. The voices job generates five dialogue sets once. Five Linux runners each process 20 disjoint life IDs, sharing those voice sets. Each verifies the inference binary and model weights and binds llama.cpp to loopback. A final job checks all IDs, merges token counts and publishes the result. Aggregate agent-processing time sums worker durations. The wall clock includes queueing and setup. Timing includes queueing, model download, inference and artifact transfer. The reference size is 100 lives. Changing the seed changes the sampled worlds. Saving the report preserves the exact model responses for replay.
+The public function allocates an ephemeral four-vCPU sandbox, writes a fixed worker and reviewed input, and starts inference asynchronously. An optional clean snapshot contains verified public model weights, llama.cpp and its CPU runtime. The model listens only on loopback. Five concurrent batches each process 20 life IDs. A repeated scene or utterance appears once in a numbered glossary for each request. JSON-constrained output maps one action to each life. Each reply receives the actual offer from its assigned peer and its own remembered offer. The UI polls authenticated state to animate the five batches and reconstructs the report from the verified decisions. Completed reads stop the worker VM, which also has a hard lifetime limit. A hashed network time slot limits repeated anonymous launches. GitHub Actions hosts the separate synthetic benchmark and deploys the tested main commit with OIDC.
+
+## Interface references
+
+Matrix uses a branching field to make the 100 trajectories legible, and an exchange player to let a visitor select the speaker and inspect remembered dialogue. Live paths advance in response to completed worker batches. The landing-page trajectory study is an illustration. The interaction design takes inspiration from the inspectable characters in AI Town and the role of memory and observation in the Smallville research prototype. [AI Town](https://github.com/a16z-infra/ai-town) · [Generative Agents](https://arxiv.org/abs/2304.03442)
 
 [Hosted verification](VERIFICATION.md) · [Evidence and input selection](EVIDENCE.md) · [Agent contracts](../../packages/sim/AGENTS.md) · [Project memory](../../AGENTS.md)

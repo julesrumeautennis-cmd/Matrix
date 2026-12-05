@@ -15,6 +15,9 @@
     },
     "api/portraits.ts": {
       "maxDuration": 300
+    },
+    "api/lab.ts": {
+      "maxDuration": 60
     }
   }
 }

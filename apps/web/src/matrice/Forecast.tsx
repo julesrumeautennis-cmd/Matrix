@@ -1,20 +1,26 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { z } from 'zod';
 import {
   edition,
   LocalProfile,
+  LocalPerson,
   socialInput,
   syntheticProfile,
-  type LocalPerson,
 } from '../../../../packages/shared/src/matrice/contracts';
 import { cancerHorizon } from '../../../../packages/shared/src/matrice/cancer';
-import { Clinical, clinicalQuestions } from '../../../../packages/shared/src/matrice/evidence';
+import { Clinical } from '../../../../packages/shared/src/matrice/evidence';
+import { freshProgress } from '../../../../packages/shared/src/matrice/live';
 import { Header } from '../matrix/Chrome';
 import CircleCard from './CircleCard';
-import SchoolPicker from './SchoolPicker';
+import Connections from './Connections';
+import LiveStage from './LiveStage';
+import ProfileFields from './ProfileFields';
 import Report from './Report';
-import { Pending, requestJob, Saved } from './reportFile';
+import { JobError, Pending, requestJob, Saved } from './reportFile';
 import './forecast.css';
+import './lab.css';
+
 const blank: LocalProfile = {
   age: 0,
   reference: 'total',
@@ -32,497 +38,417 @@ const blank: LocalProfile = {
     candidate: false,
   })),
 };
-const storageKey = 'matrice.pending.v1';
-function pendingFromTab() {
+const draftSchema = z.object({
+  profile: LocalProfile.innerType().extend({
+    age: z.number(),
+    people: z.array(LocalPerson.extend({ name: z.string().max(64), age: z.number() })).length(5),
+  }),
+  seed: z.number().int().min(0).max(0xffffffff),
+  clinical: Clinical.partial(),
+  includeClinical: z.boolean(),
+  step: z.number().int().min(0).max(2),
+});
+const prefix = 'matrix.public.v1.';
+function read<T>(key: string, schema: z.ZodType<T>): T | null {
   try {
-    const r = Pending.safeParse(JSON.parse(sessionStorage.getItem(storageKey) ?? 'null'));
-    return r.success ? r.data : null;
+    const d = schema.safeParse(JSON.parse(sessionStorage.getItem(prefix + key) ?? 'null'));
+    return d.success ? d.data : null;
   } catch {
     return null;
   }
 }
-function remember(p: Pending | null) {
+function store(key: string, value: unknown) {
   try {
-    if (p) sessionStorage.setItem(storageKey, JSON.stringify(p));
-    else sessionStorage.removeItem(storageKey);
+    if (value === null) sessionStorage.removeItem(prefix + key);
+    else sessionStorage.setItem(prefix + key, JSON.stringify(value));
   } catch {
-    /* The open tab still owns its job. */
+    /* The current tab can still run without storage. */
   }
 }
-const freshSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]!;
-function ClinicalFields({
-  value,
-  onChange,
-}: {
-  value: Partial<Clinical>;
-  onChange: (a: Partial<Clinical>) => void;
-}) {
-  return (
-    <fieldset>
-      <legend>Four-year Lee index</legend>
-      <p>
-        For US community-dwelling adults aged 50 and older. Answers stay in this browser. Complete
-        every item to include the historical score group in your report.
-      </p>
-      <label className="mf-check">
-        <input
-          required
-          type="checkbox"
-          checked={!!value.communityUS}
-          onChange={(e) => onChange({ ...value, communityUS: e.target.checked ? true : undefined })}
-        />
-        I live in the United States in a community setting.
-      </label>
-      <div className="mf-fields">
-        <label>
-          Sex used by this study
-          <select
-            required
-            value={value.sex ?? ''}
-            onChange={(e) => onChange({ ...value, sex: e.target.value as Clinical['sex'] })}
-          >
-            <option value="">Select</option>
-            <option>female</option>
-            <option>male</option>
-          </select>
-        </label>
-        {Object.entries(clinicalQuestions).map(([key, label]) => {
-          const k = key as keyof typeof clinicalQuestions;
-          return (
-            <label key={k}>
-              {label}
-              <select
-                required
-                value={value[k] === undefined ? '' : value[k] ? 'yes' : 'no'}
-                onChange={(e) =>
-                  onChange({
-                    ...value,
-                    [k]: e.target.value === '' ? undefined : e.target.value === 'yes',
-                  })
-                }
-              >
-                <option value="">Select</option>
-                <option value="yes">Yes</option>
-                <option value="no">No</option>
-              </select>
-            </label>
-          );
-        })}
-      </div>
-    </fieldset>
-  );
-}
+const steps = ['Your profile', 'Your circle', 'Review'];
+const headings = ['Where do we begin?', 'Who shapes your life?', 'Ready to run?'];
+const blurbs = [
+  'Set the starting age and the population your report will use.',
+  'Introduce five people. A remembered influence can take part through the advice you associate with them.',
+  'Review exactly what the agents receive. Your profile and the population calculations stay in this tab.',
+];
+const seedValue = () => crypto.getRandomValues(new Uint32Array(1))[0]!;
+
 export default function Forecast() {
-  const [pending, setPending] = useState<Pending | null>(pendingFromTab),
-    [saved, setSaved] = useState<Saved | null>(null);
+  const navigate = useNavigate();
+  const { search } = useLocation(),
+    query = new URLSearchParams(search),
+    showExample = query.has('example');
+  const [initial] = useState(() => read('draft', draftSchema));
+  const [pending, setPending] = useState<Pending | null>(() =>
+    showExample ? null : read('job', Pending),
+  );
+  const [saved, setSaved] = useState<Saved | null>(() =>
+    showExample || query.has('new') || query.has('step') || pending ? null : read('last', Saved),
+  );
   const [profile, setProfile] = useState<LocalProfile>(
-      () => pending?.profile ?? structuredClone(blank),
-    ),
-    [seed, setSeed] = useState(() => pending?.seed ?? freshSeed());
-  const [clinical, setClinical] = useState<Partial<Clinical>>({}),
-    [includeClinical, setIncludeClinical] = useState(false),
-    [consent, setConsent] = useState(false);
-  const [code, setCode] = useState(''),
-    [poll, setPoll] = useState(0),
-    [status, setStatus] = useState(''),
+    () => pending?.profile ?? initial?.profile ?? structuredClone(blank),
+  );
+  const [seed, setSeed] = useState(() => pending?.seed ?? initial?.seed ?? seedValue());
+  const [clinical, setClinical] = useState<Partial<Clinical>>(
+    () => pending?.clinical ?? initial?.clinical ?? {},
+  );
+  const [includeClinical, setIncludeClinical] = useState(
+    () => !!pending?.clinical || !!initial?.includeClinical,
+  );
+  const [step, setStep] = useState(
+    query.get('step') === 'people' ? 1 : query.has('new') ? 0 : (initial?.step ?? 0),
+  );
+  const [pendingImports, setPendingImports] = useState(false);
+  const [consent, setConsent] = useState(false),
     [error, setError] = useState(''),
-    [busy, setBusy] = useState(false),
-    [formKey, setFormKey] = useState(0);
-  const lock = useRef(false);
-  const submission = useRef<{ signature: string; ticket: string; started: number }>();
+    [poll, setPoll] = useState(0);
+  const [progress, setProgress] = useState(freshProgress),
+    [loadingExample, setLoadingExample] = useState(showExample);
+  useEffect(() => {
+    const entry = new URLSearchParams(search);
+    if (entry.has('new') || entry.has('step')) {
+      store('last', null);
+      navigate('/forecast', { replace: true });
+    }
+  }, [search, navigate]);
+  useEffect(() => {
+    store('draft', { profile, seed, clinical, includeClinical, step });
+  }, [profile, seed, clinical, includeClinical, step]);
+  useEffect(() => {
+    if (!showExample) return;
+    const abort = new AbortController();
+    fetch('/data/matrice-benchmark.json', { signal: abort.signal })
+      .then(async (r) => {
+        if (!r.ok) throw Error();
+        const v = Saved.parse(await r.json());
+        if (!abort.signal.aborted) setSaved(v);
+      })
+      .catch(() => {
+        if (!abort.signal.aborted) setError('The example could not be opened.');
+      })
+      .finally(() => {
+        if (!abort.signal.aborted) setLoadingExample(false);
+      });
+    return () => abort.abort();
+  }, [showExample]);
   useEffect(() => {
     if (!pending) return;
-    const abort = new AbortController();
-    let timer: ReturnType<typeof setTimeout>;
-    const current = pending;
-    let failures = 0;
+    let stopped = false,
+      failures = 0;
+    const job = pending;
+    let acknowledged = !!job.acknowledged || Date.now() - job.started >= 86400000;
     async function tick() {
       try {
-        const q = new URLSearchParams({ ticket: current.ticket });
-        if (current.id) q.set('id', String(current.id));
-        const d = await requestJob('/api/matrice?' + q, code, { signal: abort.signal });
-        if (abort.signal.aborted) return;
+        // The ticket makes a repeated launch after a reload idempotent.
+        const data = await requestJob(
+          job.ticket,
+          acknowledged
+            ? {}
+            : {
+                method: 'POST',
+                body: JSON.stringify({ input: socialInput(job.profile, job.seed) }),
+              },
+        );
+        if (stopped) return;
+        if (!acknowledged) store('job', { ...job, acknowledged: true });
+        acknowledged = true;
         failures = 0;
-        if (d.state === 'failed') {
-          setError(d.error ?? 'The hosted job failed.');
-          setStatus('Job ended');
+        if (data.state === 'failed') {
+          setError(data.error);
           return;
         }
-        if (d.state === 'complete') {
-          if (!d.report || d.report.seed !== current.seed || !d.url)
-            throw Error('The returned report did not match this run.');
+        setProgress(data.progress);
+        setError('');
+        if (data.state === 'complete') {
+          if (data.report.seed !== job.seed)
+            throw Error('The report belongs to a different simulation.');
           const result = Saved.parse({
             edition,
-            profile: current.profile,
-            clinical: current.clinical,
-            agents: d.report,
-            url: d.url,
-            elapsedMs: d.durationMs ?? Date.now() - current.started,
+            profile: job.profile,
+            clinical: job.clinical,
+            agents: data.report,
+            provider: data.provider,
+            receipt: data.receipt,
+            elapsedMs: data.durationMs,
             finishedAt: new Date().toISOString(),
           });
+          store('last', result);
+          store('job', null);
           setSaved(result);
-          remember(null);
           setPending(null);
-          setError('');
           window.scrollTo(0, 0);
-          return;
-        }
-        setStatus(
-          d.state === 'queued' ? 'Waiting for the GitHub runner' : 'Running five agents on GitHub',
-        );
-        if (!current.id && d.id) {
-          const updated = { ...current, id: d.id, url: d.url };
-          remember(updated);
-          setPending(updated);
           return;
         }
         timer = setTimeout(() => void tick(), 6500);
       } catch (e) {
-        if (abort.signal.aborted) return;
-        const message = e instanceof Error ? e.message : 'The job could not be read.';
-        if (++failures <= 3 && !message.includes('access code')) {
-          setStatus('Reconnecting to the same job');
+        if (stopped) return;
+        if (++failures <= 3 && (!(e instanceof JobError) || e.status >= 500)) {
           timer = setTimeout(() => void tick(), 3000 * failures);
-        } else setError(message);
+          return;
+        }
+        setError(e instanceof Error ? e.message : 'The run service could not be reached.');
       }
     }
-    void tick();
+    let timer = setTimeout(() => void tick(), 0);
     return () => {
-      abort.abort();
+      stopped = true;
       clearTimeout(timer);
     };
-  }, [pending, code, poll]);
+  }, [pending, poll]);
   function change(patch: Partial<LocalProfile>) {
     setProfile((p) => ({ ...p, ...patch }));
+    setError('');
     setConsent(false);
-    setError('');
   }
-  function setSeat(i: number, value: LocalPerson) {
-    change({ people: profile.people.map((v, k) => (i === k ? value : v)) });
-  }
-  async function launch(e: FormEvent) {
-    e.preventDefault();
-    if (lock.current || !consent) return;
-    lock.current = true;
-    setBusy(true);
+  function move(n: number) {
     setError('');
-    try {
-      const health = profile.age >= 50 && includeClinical ? Clinical.parse(clinical) : undefined;
-      const p = LocalProfile.parse({
-        ...profile,
-        firstCancer: profile.age < cancerHorizon && profile.firstCancer === true && !health?.cancer,
-      });
-      const input = socialInput(p, seed);
-      const signature = JSON.stringify(input);
-      if (submission.current?.signature !== signature)
-        submission.current = { signature, ticket: crypto.randomUUID(), started: Date.now() };
-      const { ticket, started } = submission.current;
-      const current: Pending = { ticket, profile: p, clinical: health, seed, started };
-      const d = await requestJob('/api/matrice', code, {
-        method: 'POST',
-        body: JSON.stringify({ ticket, input }),
-      });
-      const next = { ...current, id: d.id, url: d.url };
-      remember(next);
-      submission.current = undefined;
-      setPending(next);
-      setStatus('Queued');
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not launch this run.');
-    } finally {
-      lock.current = false;
-      setBusy(false);
-    }
-  }
-  async function openReport(read: () => Promise<unknown>) {
-    setError('');
-    try {
-      const r = Saved.parse(await read());
-      setSaved(r);
-      window.scrollTo(0, 0);
-    } catch {
-      setError('That report could not be opened. Choose a Matrice report from this edition.');
-    }
+    setConsent(false);
+    setPendingImports(false);
+    setStep(n);
+    window.scrollTo(0, 0);
   }
   function example() {
     setProfile(structuredClone(syntheticProfile));
-    setSeed(240412);
-    setConsent(false);
-    setIncludeClinical(false);
     setClinical({});
-    setError('');
-    setFormKey((k) => k + 1);
+    setIncludeClinical(false);
+    setSeed(seedValue());
+    move(0);
   }
-  const access = (
-    <details>
-      <summary>Hosted server access</summary>
-      <label>
-        Server access code
-        <input
-          type="password"
-          autoComplete="off"
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
-        />
-      </label>
-      <small>The local app uses your signed-in GitHub CLI.</small>
-    </details>
-  );
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    setError('');
+    if (step === 0) {
+      move(1);
+      return;
+    }
+    const health = profile.age >= 50 && includeClinical ? Clinical.safeParse(clinical) : undefined;
+    if (profile.age < 18 || profile.age > 99 || (health && !health.success)) {
+      move(0);
+      setError('Complete your starting profile before continuing.');
+      return;
+    }
+    const check = LocalProfile.safeParse({
+      ...profile,
+      firstCancer:
+        profile.age < cancerHorizon && profile.firstCancer === true && !health?.data?.cancer,
+    });
+    if (!check.success) {
+      move(1);
+      setError(
+        check.error.issues.some((x) => x.code === 'custom')
+          ? 'Give each person a distinct name or alias.'
+          : 'Complete all five names, ages and relationships.',
+      );
+      return;
+    }
+    if (step === 1) {
+      if (pendingImports) {
+        setError('Apply or remove the selected chat exports before continuing.');
+        return;
+      }
+      move(2);
+      return;
+    }
+    if (!consent) return;
+    const job: Pending = {
+      ticket: crypto.randomUUID(),
+      profile: check.data,
+      seed,
+      clinical: health?.data,
+      started: Date.now(),
+    };
+    store('job', job);
+    store('last', null);
+    setProgress(freshProgress());
+    setPending(job);
+    if (search) navigate('/forecast', { replace: true });
+    window.scrollTo(0, 0);
+  }
+  function reset() {
+    if (showExample) navigate('/forecast?new=1', { replace: true });
+    setSaved(null);
+    setError('');
+    setConsent(false);
+    setStep(0);
+    store('last', null);
+    window.scrollTo(0, 0);
+  }
+  const input =
+    step === 2 && seed >= 0 && seed <= 0xffffffff ? socialInput(profile, seed) : undefined;
   return (
-    <div className="mx mf">
+    <div className="mx mf lab-app">
       <Header />
       <main>
-        {saved ? (
-          <Report
-            saved={saved}
-            reset={() => {
-              setSaved(null);
+        {loadingExample ? (
+          <p role="status">Opening the example report…</p>
+        ) : saved ? (
+          <Report saved={saved} reset={reset} />
+        ) : pending ? (
+          <LiveStage
+            job={pending}
+            progress={progress}
+            error={error}
+            onRetry={() => {
+              setError('');
+              setPoll((n) => n + 1);
+            }}
+            onBack={() => {
+              store('job', null);
+              setPending(null);
               setConsent(false);
+              setError('');
+              move(2);
             }}
           />
-        ) : pending ? (
-          <section className="mf-wait">
-            <p className="mf-eyebrow">100 lives · 5 people</p>
-            <h1>{status || 'Opening your run'}</h1>
-            <p>
-              Two exchanges per person in each life. This tab can be refreshed while the job runs.
-            </p>
-            {pending.url && (
-              <p>
-                <a href={pending.url}>View the GitHub job</a>
-              </p>
-            )}
-            {error && (
-              <>
-                <p role="alert">{error}</p>
-                {access}
-                <button
-                  onClick={() => {
-                    setError('');
-                    setPoll((x) => x + 1);
-                  }}
-                >
-                  Check same job
-                </button>{' '}
-                <button
-                  onClick={() => {
-                    remember(null);
-                    setPending(null);
-                    setConsent(false);
-                    setError('');
-                  }}
-                >
-                  Return to setup
-                </button>
-              </>
-            )}
-          </section>
         ) : (
           <>
-            <div className="mf-title">
-              <div>
-                <h1>Your life, a hundred ways.</h1>
-                <p>
-                  Five people, two conversations in each life, and a population table you can
-                  inspect age by age.
-                </p>
-              </div>
+            <nav className="step-nav" aria-label="Profile setup">
+              {steps.map((name, i) => (
+                <button
+                  key={name}
+                  disabled={i >= step}
+                  aria-current={i === step ? 'step' : undefined}
+                  onClick={() => move(i)}
+                >
+                  <b>{String(i + 1).padStart(2, '0')}</b> {name}
+                </button>
+              ))}
+            </nav>
+            <div className="setup-heading">
+              <h1>{headings[step]}</h1>
+              <p>{blurbs[step]}</p>
             </div>
-            <div className="mf-tools">
-              <button type="button" onClick={example}>
-                Use fictional profile
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  void openReport(async () => {
-                    const r = await fetch('/data/matrice-benchmark.json');
-                    if (!r.ok) throw Error();
-                    return r.json();
-                  })
-                }
-              >
-                Read the verified example
-              </button>
-              <label className="mf-file">
-                Open saved report
-                <input
-                  type="file"
-                  accept=".json"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    e.target.value = '';
-                    if (f && f.size < 3_000_000)
-                      void openReport(async () => JSON.parse(await f.text()));
-                    else if (f) setError('Choose a report smaller than 3 MB.');
-                  }}
-                />
-              </label>
-            </div>
-            <form onSubmit={launch} key={formKey}>
-              <fieldset>
-                <legend>Your starting point</legend>
-                <div className="mf-fields">
-                  <label>
-                    Current age
-                    <input
-                      required
-                      type="number"
-                      min="18"
-                      max="99"
-                      value={profile.age || ''}
-                      onChange={(e) => change({ age: Number(e.target.value) })}
-                    />
-                  </label>
-                  <label>
-                    US mortality reference
-                    <select
-                      value={profile.reference}
-                      onChange={(e) =>
-                        change({ reference: e.target.value as LocalProfile['reference'] })
+            {step === 0 && (
+              <div className="mf-tools">
+                <button type="button" onClick={example}>
+                  Use fictional profile
+                </button>
+                <Link to="/forecast?example=1">Explore example report ↗</Link>
+                <label className="mf-file">
+                  Open saved report
+                  <input
+                    type="file"
+                    accept=".json"
+                    aria-label="Open saved report"
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = '';
+                      if (!f) return;
+                      try {
+                        if (f.size > 3_000_000) throw Error();
+                        const v = Saved.parse(JSON.parse(await f.text()));
+                        setSaved(v);
+                        window.scrollTo(0, 0);
+                      } catch {
+                        setError('Choose a Matrix report JSON file smaller than 3 MB.');
                       }
-                    >
-                      <option value="total">All US residents</option>
-                      <option value="female">Female population</option>
-                      <option value="male">Male population</option>
-                    </select>
-                  </label>
-                  <label>
-                    Marital history
-                    <select
-                      value={profile.status}
-                      onChange={(e) => change({ status: e.target.value as LocalProfile['status'] })}
-                    >
-                      {['never married', 'married', 'previously married'].map((x) => (
-                        <option key={x}>{x}</option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    First-marriage reference
-                    <select
-                      disabled={profile.status !== 'never married' || profile.age >= 40}
-                      value={profile.familyReference}
-                      onChange={(e) =>
-                        change({
-                          familyReference: e.target.value as LocalProfile['familyReference'],
-                        })
-                      }
-                    >
-                      <option value="none">Skip first-marriage scenarios</option>
-                      <option value="women">NSFG · women</option>
-                      <option value="men">NSFG · men</option>
-                    </select>
-                  </label>
-                  <SchoolPicker
-                    selected={profile.school}
-                    onChange={(school) => change({ school })}
-                  />
-                  <label>
-                    Run seed
-                    <input
-                      type="number"
-                      min="0"
-                      max="4294967295"
-                      required
-                      value={seed}
-                      onChange={(e) => {
-                        setSeed(Number(e.target.value));
-                        setConsent(false);
-                      }}
-                    />
-                  </label>
-                </div>
-                <p>
-                  US period rates apply throughout the statistical simulation. The optional NSFG
-                  reference describes first opposite-sex marriages before age 40. The simulation
-                  follows one marriage and any subsequent divorce.
-                </p>
-                <label>
-                  What shapes your daily life?
-                  <textarea
-                    rows={2}
-                    maxLength={240}
-                    value={profile.context}
-                    onChange={(e) => change({ context: e.target.value })}
-                    placeholder="Work, study, family background, exercise or habits to use in the stories."
+                    }}
                   />
                 </label>
-                {profile.age >= 18 && profile.age < cancerHorizon && (
-                  <label className="mf-check">
-                    <input
-                      type="checkbox"
-                      checked={
-                        !!profile.firstCancer &&
-                        !(profile.age >= 50 && includeClinical && clinical.cancer)
-                      }
-                      disabled={profile.age >= 50 && includeClinical && clinical.cancer}
-                      onChange={(e) => change({ firstCancer: e.target.checked })}
-                    />
-                    I have never been diagnosed with invasive cancer. Include first-diagnosis
-                    scenarios before age 85.
-                  </label>
-                )}
-                {profile.age >= 50 && (
-                  <label className="mf-check">
-                    <input
-                      type="checkbox"
-                      checked={includeClinical}
-                      onChange={(e) => setIncludeClinical(e.target.checked)}
-                    />
-                    Include the optional four-year clinical comparison
-                  </label>
-                )}
-              </fieldset>
-              {profile.age >= 50 && includeClinical && (
-                <ClinicalFields value={clinical} onChange={setClinical} />
-              )}
-              <h2>Your five people</h2>
-              <p>
-                Give each person a label and a few words about their personality. A past influence
-                can appear as remembered advice.
-              </p>
-              {profile.people.map((v, i) => (
-                <CircleCard index={i} key={i} person={v} onChange={(val) => setSeat(i, val)} />
-              ))}
-              <details className="mf-preview">
-                <summary>Preview what goes to the private runner</summary>
-                <pre>
-                  {JSON.stringify(
-                    {
-                      context: profile.context,
-                      cards: profile.people.map(({ role, influence, note, style }) => ({
-                        role,
-                        influence,
-                        note,
-                        style,
-                      })),
-                    },
-                    null,
-                    2,
-                  )}
-                </pre>
-              </details>
-              {access}
-              <label className="mf-check">
-                <input
-                  required
-                  type="checkbox"
-                  checked={consent}
-                  onChange={(e) => setConsent(e.target.checked)}
+              </div>
+            )}
+            <form onSubmit={submit}>
+              {step === 0 && (
+                <ProfileFields
+                  profile={profile}
+                  change={change}
+                  seed={seed}
+                  setSeed={setSeed}
+                  clinical={clinical}
+                  setClinical={setClinical}
+                  includeClinical={includeClinical}
+                  setIncludeClinical={setIncludeClinical}
                 />
-                I agree to send these role notes, style counts, scenario context and seed to this
-                private GitHub repository. Its collaborators can read job inputs. The exported chat
-                stays in this browser.
-              </label>
+              )}
+              {step === 1 && (
+                <>
+                  <Connections
+                    onPendingChange={setPendingImports}
+                    people={profile.people}
+                    onChange={(people) => change({ people })}
+                  />
+                  <div className="circle-grid">
+                    {profile.people.map((p, i) => (
+                      <CircleCard
+                        key={i}
+                        index={i}
+                        person={p}
+                        onChange={(person) =>
+                          change({
+                            people: profile.people.map((old, k) => (i === k ? person : old)),
+                          })
+                        }
+                      />
+                    ))}
+                  </div>
+                </>
+              )}
+              {step === 2 && (
+                <>
+                  <div className="review-grid">
+                    <div>
+                      <p className="lab-kicker">Starting point</p>
+                      <h2>Age {profile.age}</h2>
+                      <p>
+                        {profile.reference === 'total'
+                          ? 'All US residents'
+                          : profile.reference + ' population'}{' '}
+                        · {profile.status}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="lab-kicker">Your circle</p>
+                      <ul>
+                        {profile.people.map((p) => (
+                          <li key={p.name}>
+                            <strong>{p.name}</strong>
+                            <span>
+                              {p.role}
+                              {p.style ? ' · WhatsApp' : ''}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                  <p>
+                    Age probabilities describe the selected US population. Relationships with named
+                    people are fictional scenarios.
+                  </p>
+                  <details className="mf-preview">
+                    <summary>Inspect the data sent to the agents</summary>
+                    <pre>{JSON.stringify(input, null, 2)}</pre>
+                  </details>
+                  <label className="mf-check">
+                    <input
+                      type="checkbox"
+                      required
+                      checked={consent}
+                      onChange={(e) => setConsent(e.target.checked)}
+                    />
+                    Send my reviewed role notes, style counts, context and seed for this run. The
+                    private result is available for 24 hours.
+                  </label>
+                </>
+              )}
               {error && <p role="alert">{error}</p>}
-              <button className="mf-launch" disabled={busy || !consent}>
-                {busy ? 'Starting…' : 'Run 100 lives'} <span aria-hidden="true">→</span>
-              </button>
+              <div className="setup-actions">
+                {step > 0 && (
+                  <button type="button" onClick={() => move(step - 1)}>
+                    ← Back
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  className="lab-primary"
+                  disabled={(step === 2 && !consent) || (step === 1 && pendingImports)}
+                >
+                  {['Continue to your circle', 'Review my simulation', 'Run 100 lives'][step]}{' '}
+                  <span aria-hidden="true">→</span>
+                </button>
+              </div>
             </form>
-            <footer>
-              <Link to="/you">Open the original Matrix film setup</Link>
-            </footer>
           </>
         )}
       </main>
