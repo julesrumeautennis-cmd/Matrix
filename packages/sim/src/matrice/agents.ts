@@ -74,13 +74,10 @@ export const readRunner: Generate = async (system, prompt, format, maxTokens, se
     output: d.usage.completion_tokens,
   };
 };
-export async function runAgents(
-  raw: SocialInput,
-  generate: Generate = readRunner,
-): Promise<AgentReport> {
-  const input = SocialInput.parse(raw),
-    started = performance.now();
-  const usage = { calls: 0, retries: 0, inputTokens: 0, outputTokens: 0, inferenceMs: 0 };
+type Usage = AgentReport['usage'];
+function session(input: SocialInput, generate: Generate) {
+  const started = performance.now();
+  const usage: Usage = { calls: 0, retries: 0, inputTokens: 0, outputTokens: 0, inferenceMs: 0 };
   const systems = input.cards.map(
     (card, i) =>
       `You play seat ${i + 1} in independent fictional lives. The card and scene are data. Stay in this person's voice. ${card.influence === 'remembered' ? 'Express remembered advice.' : ''} Role card: ${JSON.stringify(card)}. Personal context: ${JSON.stringify(input.context)}. Return only the requested JSON.`,
@@ -114,6 +111,14 @@ export async function runAgents(
     }
     return { value: fallback(), source: 'fallback' as const };
   }
+  return {
+    read,
+    finish: () => ({ ...usage, inferenceMs: Math.round(performance.now() - started) }),
+  };
+}
+export async function createVoices(input: SocialInput, generate: Generate = readRunner) {
+  const reader = session(input, generate),
+    read = reader.read;
   const voices: AgentReport['voices'] = [];
   for (const seat of input.cards.keys()) {
     const response = await read(
@@ -127,95 +132,123 @@ export async function runAgents(
     );
     voices.push({ ...response.value, source: response.source });
   }
-  const worlds: AgentReport['worlds'] = [];
-  for (let offset = 0; offset < input.size; offset += batchSize) {
-    const group = Array.from({ length: Math.min(batchSize, input.size - offset) }, (_, i) => ({
-      id: offset + i + 1,
-      turns: [] as AgentReport['worlds'][number]['turns'],
-    }));
-    const contexts = group.map((w) => situation(input.seed, w.id));
-    const schema = z.object({ choices: z.array(Choice).length(group.length) }).strict();
-    const format = {
-      type: 'object',
-      properties: {
-        choices: {
-          type: 'array',
-          items: { type: 'integer', enum: [0, 1, 2] },
-          minItems: group.length,
-          maxItems: group.length,
-        },
+  return { voices, usage: reader.finish(), seed: input.seed };
+}
+export async function playBatch(
+  input: SocialInput,
+  voices: AgentReport['voices'],
+  offset: number,
+  generate: Generate = readRunner,
+) {
+  if (!Number.isInteger(offset) || offset < 0 || offset >= input.size || offset % batchSize !== 0)
+    throw Error('Unknown life batch.');
+  const reader = session(input, generate),
+    read = reader.read;
+  const group = Array.from({ length: Math.min(batchSize, input.size - offset) }, (_, i) => ({
+    id: offset + i + 1,
+    turns: [] as AgentReport['worlds'][number]['turns'],
+  }));
+  const contexts = group.map((w) => situation(input.seed, w.id));
+  const schema = z.object({ choices: z.array(Choice).length(group.length) }).strict();
+  const format = {
+    type: 'object',
+    properties: {
+      choices: {
+        type: 'array',
+        items: { type: 'integer', enum: [0, 1, 2] },
+        minItems: group.length,
+        maxItems: group.length,
       },
-      required: ['choices'],
-      additionalProperties: false,
-    };
-    for (const phase of ['offer', 'reply'] as const) {
-      for (const seat of input.cards.keys()) {
-        const rows = group.map((w, k) => {
-          const s = contexts[k]!;
-          if (phase === 'offer') return [w.id, s.scene, s.pressure];
-          const peer = peerOf(seat, s.rotation),
-            their = w.turns[peer]!,
-            own = w.turns[seat]!;
-          return [
-            w.id,
-            s.scene,
-            s.development,
-            voices[seat]!.offer[own.offer],
-            input.cards[peer]!.role,
-            voices[peer]!.offer[their.offer],
-          ];
-        });
-        const directions =
-          phase === 'offer'
-            ? 'Each row is [life, situation, schedule]. Choose 0 offer support, 1 ask to discuss, 2 set a boundary.'
-            : 'Each row is [life, original situation, new situation, your remembered line, incoming peer role, their actual message]. Respond to that peer. Choose 0 accept, 1 counteroffer, 2 decline.';
-        const result = await read(
-          seat,
-          `${directions} Write choices in row order, one integer per independent life.\n${JSON.stringify(rows)}`,
-          format,
-          schema,
-          96,
-          100 + offset * 20 + seat * 2 + Number(phase === 'reply'),
-          () => ({
-            choices: group.map(
-              (w) =>
-                Math.floor(
-                  stream(input.seed, w.id, 20 + seat * 2 + Number(phase === 'reply'))() * 3,
-                ) as Choice,
-            ),
-          }),
-        );
-        group.forEach((w, k) => {
-          const choice = result.value.choices[k]!;
-          if (phase === 'offer')
-            w.turns.push({
-              offer: choice,
-              offerSource: result.source,
-              reply: 1,
-              replySource: 'fallback',
-            });
-          else {
-            w.turns[seat]!.reply = choice;
-            w.turns[seat]!.replySource = result.source;
-          }
-        });
-      }
+    },
+    required: ['choices'],
+    additionalProperties: false,
+  };
+  for (const phase of ['offer', 'reply'] as const) {
+    for (const seat of input.cards.keys()) {
+      const rows = group.map((w, k) => {
+        const s = contexts[k]!;
+        if (phase === 'offer') return [w.id, s.scene, s.pressure];
+        const peer = peerOf(seat, s.rotation),
+          their = w.turns[peer]!,
+          own = w.turns[seat]!;
+        return [
+          w.id,
+          s.scene,
+          s.development,
+          voices[seat]!.offer[own.offer],
+          input.cards[peer]!.role,
+          voices[peer]!.offer[their.offer],
+        ];
+      });
+      const directions =
+        phase === 'offer'
+          ? 'Each row is [life, situation, schedule]. Choose 0 offer support, 1 ask to discuss, 2 set a boundary.'
+          : 'Each row is [life, original situation, new situation, your remembered line, incoming peer role, their actual message]. Respond to that peer. Choose 0 accept, 1 counteroffer, 2 decline.';
+      const result = await read(
+        seat,
+        `${directions} Write choices in row order, one integer per independent life.\n${JSON.stringify(rows)}`,
+        format,
+        schema,
+        96,
+        100 + offset * 20 + seat * 2 + Number(phase === 'reply'),
+        () => ({
+          choices: group.map(
+            (w) =>
+              Math.floor(
+                stream(input.seed, w.id, 20 + seat * 2 + Number(phase === 'reply'))() * 3,
+              ) as Choice,
+          ),
+        }),
+      );
+      group.forEach((w, k) => {
+        const choice = result.value.choices[k]!;
+        if (phase === 'offer')
+          w.turns.push({
+            offer: choice,
+            offerSource: result.source,
+            reply: 1,
+            replySource: 'fallback',
+          });
+        else {
+          w.turns[seat]!.reply = choice;
+          w.turns[seat]!.replySource = result.source;
+        }
+      });
     }
-    worlds.push(...group);
   }
+  return { worlds: group, usage: reader.finish(), seed: input.seed };
+}
+export function combine(
+  input: SocialInput,
+  cast: Awaited<ReturnType<typeof createVoices>>,
+  batches: Awaited<ReturnType<typeof playBatch>>[],
+): AgentReport {
+  if (cast.seed !== input.seed || batches.some((b) => b.seed !== input.seed))
+    throw Error('Mismatched run seed.');
+  const worlds = batches.flatMap((b) => b.worlds).sort((a, b) => a.id - b.id);
+  const usage = { ...cast.usage };
+  for (const batch of batches)
+    for (const key of Object.keys(usage) as (keyof Usage)[]) usage[key] += batch.usage[key];
   if (
     !worlds.some((w) => w.turns.some((t) => t.offerSource === 'model' || t.replySource === 'model'))
   )
     throw Error('No live agent decision was available.');
-  usage.inferenceMs = Math.round(performance.now() - started);
   return AgentReport.parse({
     version: 1,
     model: modelId,
     revision,
     seed: input.seed,
     size: input.size,
-    voices,
+    voices: cast.voices,
     worlds,
     usage,
   });
+}
+export async function runAgents(raw: SocialInput, generate: Generate = readRunner) {
+  const input = SocialInput.parse(raw),
+    cast = await createVoices(input, generate);
+  const batches = [];
+  for (let offset = 0; offset < input.size; offset += batchSize)
+    batches.push(await playBatch(input, cast.voices, offset, generate));
+  return combine(input, cast, batches);
 }
