@@ -27,3 +27,7 @@ logs/queries
 # video renders
 video/out/
 video/node_modules/
+
+# Private Matrice runs
+agent-report.json
+matrice-report-*.json

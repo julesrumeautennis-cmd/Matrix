@@ -13,3 +13,7 @@ Le TypeScript est strict et les entrées HTTP, profils, runs et réponses du mod
 Une branche et une PR couvrent un bloc identifié. `scripts/new-branch.sh` crée la branche depuis `origin/main`. Avant chaque push, les contrôles locaux sont `npm run lint && npm run typecheck && npm test && npm run build`. `scripts/ship.sh` publie la branche, ouvre la PR et active son squash-merge à la réussite du check requis `ci`. Les conflits sont résolus par rebase sur `origin/main`. La branche principale reçoit les changements par PR.
 
 Une intégration dégradée porte `DEGRADED` dans le titre de sa PR. Les valeurs affichées viennent d’un run, de son résumé ou des marts exportés. Les secrets locaux restent dans `.env`, exclu de Git. [Preuves](docs/EVIDENCE.md) · [CI](.github/workflows/ci.yml)
+
+## Matrice · block N
+
+Start with the [architecture](docs/matrice/ARCHITECTURE.md), [evidence register](docs/matrice/EVIDENCE.md) and [agent contracts](packages/sim/AGENTS.md). The [project graph](docs/matrice/graph/README.md) indexes design decisions and research documents. Keep private conversations, job inputs, personal reports, model weights and credentials outside it.
