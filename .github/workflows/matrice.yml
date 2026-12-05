@@ -1,0 +1,92 @@
+name: Matrice agents
+run-name: Matrice ${{ inputs.ticket || 'synthetic verification' }}
+on:
+  workflow_dispatch:
+    inputs:
+      ticket:
+        description: Random job identifier
+        required: true
+        type: string
+      payload:
+        description: Reviewed role cards in SocialInput format. Leave blank for the fictional benchmark.
+        required: false
+        type: string
+permissions:
+  contents: read
+env:
+  MATRICE_INPUT: ${{ inputs.payload }}
+jobs:
+  voices:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - uses: ./.github/actions/matrice-model
+        with: { stage: voices }
+      - uses: actions/upload-artifact@v4
+        with:
+          {
+            name: matrice-voices,
+            path: matrice-voices.json,
+            retention-days: 1,
+            if-no-files-found: error,
+          }
+  lives:
+    needs: voices
+    strategy:
+      fail-fast: false
+      matrix: { offset: [0, 20, 40, 60, 80] }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with: { name: matrice-voices }
+      - uses: ./.github/actions/matrice-model
+        with:
+          stage: batch
+          offset: ${{ matrix.offset }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: matrice-batch-${{ matrix.offset }}
+          path: matrice-batch-${{ matrix.offset }}.json
+          retention-days: 1
+          if-no-files-found: error
+  report:
+    needs: lives
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'matrice-*', merge-multiple: true }
+      - run: ./node_modules/.bin/tsx scripts/matrice-agent-job.ts report
+      - uses: actions/upload-artifact@v4
+        with:
+          {
+            name: matrice-decisions,
+            path: agent-report.json,
+            retention-days: 1,
+            if-no-files-found: error,
+          }

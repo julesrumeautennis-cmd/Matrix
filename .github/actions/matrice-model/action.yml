@@ -1,0 +1,39 @@
+name: Run a Matrice inference stage
+description: Verify the pinned model and runtime and run one stage on the hosted runner.
+inputs:
+  stage:
+    description: voices or batch
+    required: true
+  offset:
+    description: First life index for a decision batch
+    required: false
+    default: '0'
+runs:
+  using: composite
+  steps:
+    - name: Fetch and verify inference runtime and open model
+      shell: bash
+      working-directory: ${{ runner.temp }}
+      run: |
+        curl -fsSL --retry 3 https://github.com/ggml-org/llama.cpp/releases/download/b5046/llama-b5046-bin-ubuntu-x64.zip -o llama.zip
+        echo '10195e6ccc8ef5908e6d5842f9ca34389a22338b0d6ab618cfa0f909b461a28e  llama.zip' | sha256sum -c -
+        unzip -q llama.zip
+        curl -fsSL --retry 3 https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/91cad51170dc346986eccefdc2dd33a9da36ead9/qwen2.5-1.5b-instruct-q4_k_m.gguf -o qwen.gguf
+        echo '6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e  qwen.gguf' | sha256sum -c -
+    - name: Run five agents and validate their decisions
+      shell: bash
+      env:
+        MATRICE_STAGE: ${{ inputs.stage }}
+        MATRICE_OFFSET: ${{ inputs.offset }}
+      run: |
+        export LD_LIBRARY_PATH="$RUNNER_TEMP/build/bin"
+        "$RUNNER_TEMP/build/bin/llama-server" -m "$RUNNER_TEMP/qwen.gguf" --alias matrice --host 127.0.0.1 --port 8099 -c 3072 -t 2 -tb 2 -np 1 >"$RUNNER_TEMP/inference.log" 2>&1 &
+        server_pid=$!
+        trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+        for attempt in {1..60}; do
+          kill -0 "$server_pid" || { head -20 "$RUNNER_TEMP/inference.log"; exit 1; }
+          if curl -fsS http://127.0.0.1:8099/health >/dev/null 2>&1; then break; fi
+          sleep 1
+        done
+        curl -fsS http://127.0.0.1:8099/health >/dev/null
+        ./node_modules/.bin/tsx scripts/matrice-agent-job.ts "$MATRICE_STAGE" "$MATRICE_OFFSET"

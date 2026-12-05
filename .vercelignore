@@ -1,0 +1,9 @@
+.git
+.local
+.env
+.env.*
+!.env.example
+node_modules
+**/node_modules
+**/dist
+graphify-out

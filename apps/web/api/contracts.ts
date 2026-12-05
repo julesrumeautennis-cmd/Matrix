@@ -1,5 +1,5 @@
 import { json } from './http';
-export { json } from './http';
+export { json, readBody } from './http';
 import { ProfileSchema, RunSchema, RunSummarySchema } from '@eulogy/shared';
 import { z } from 'zod';
 
@@ -44,20 +44,4 @@ export function checkRequest(request: Request, method: string, keys: string[]) {
   if (keys.some((k) => !process.env[k]))
     return json({ error: 'The live service is not configured.' }, 501);
   return null;
-}
-export async function readBody<T>(request: Request, schema: z.ZodType<T>, maxBytes: number) {
-  if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json'))
-    return { error: json({ error: 'Expected JSON.' }, 415) } as const;
-  if (Number(request.headers.get('content-length') ?? 0) > maxBytes)
-    return { error: json({ error: 'Body too large.' }, 413) } as const;
-  try {
-    const body = await request.text();
-    if (Buffer.byteLength(body) > maxBytes)
-      return { error: json({ error: 'Body too large.' }, 413) } as const;
-    const parsed = schema.safeParse(JSON.parse(body));
-    if (parsed.success) return { data: parsed.data } as const;
-  } catch {
-    /* The response deliberately reports only the input boundary. */
-  }
-  return { error: json({ error: 'Invalid request.' }, 400) } as const;
 }
