@@ -43,6 +43,7 @@ export const LocalProfile = z
     age: z.number().int().min(18).max(99),
     reference: z.enum(['total', 'female', 'male']),
     familyReference: z.enum(['none', 'women', 'men']),
+    firstCancer: z.boolean().optional(),
     status: z.enum(['never married', 'married', 'previously married']),
     school: z.union([z.literal(''), z.string().regex(/^\d{6,10}$/)]),
     context: short,
@@ -140,6 +141,7 @@ export const syntheticProfile: LocalProfile = {
   age: 24,
   reference: 'total',
   familyReference: 'women',
+  firstCancer: true,
   status: 'never married',
   school: '144740',
   context:

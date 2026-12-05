@@ -7,6 +7,7 @@ import {
   syntheticProfile,
   type LocalPerson,
 } from '../../../../packages/shared/src/matrice/contracts';
+import { cancerHorizon } from '../../../../packages/shared/src/matrice/cancer';
 import { Clinical, clinicalQuestions } from '../../../../packages/shared/src/matrice/evidence';
 import { Header } from '../matrix/Chrome';
 import CircleCard from './CircleCard';
@@ -206,8 +207,11 @@ export default function Forecast() {
     setBusy(true);
     setError('');
     try {
-      const p = LocalProfile.parse(profile);
-      const health = p.age >= 50 && includeClinical ? Clinical.parse(clinical) : undefined;
+      const health = profile.age >= 50 && includeClinical ? Clinical.parse(clinical) : undefined;
+      const p = LocalProfile.parse({
+        ...profile,
+        firstCancer: profile.age < cancerHorizon && profile.firstCancer === true && !health?.cancer,
+      });
       const input = socialInput(p, seed);
       const signature = JSON.stringify(input);
       if (submission.current?.signature !== signature)
@@ -444,6 +448,21 @@ export default function Forecast() {
                     placeholder="Work, study, family background, exercise or habits to use in the stories."
                   />
                 </label>
+                {profile.age >= 18 && profile.age < cancerHorizon && (
+                  <label className="mf-check">
+                    <input
+                      type="checkbox"
+                      checked={
+                        !!profile.firstCancer &&
+                        !(profile.age >= 50 && includeClinical && clinical.cancer)
+                      }
+                      disabled={profile.age >= 50 && includeClinical && clinical.cancer}
+                      onChange={(e) => change({ firstCancer: e.target.checked })}
+                    />
+                    I have never been diagnosed with invasive cancer. Include first-diagnosis
+                    scenarios before age 85.
+                  </label>
+                )}
                 {profile.age >= 50 && (
                   <label className="mf-check">
                     <input

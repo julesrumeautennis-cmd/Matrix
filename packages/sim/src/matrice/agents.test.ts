@@ -9,6 +9,7 @@ import {
   marriageHazard,
   type Clinical,
 } from '../../../shared/src/matrice/evidence';
+import { firstCancerRisk } from '../../../shared/src/matrice/cancer';
 import { runAgents, type Generate } from './agents';
 
 const input = socialInput(syntheticProfile, 240412);
@@ -27,6 +28,27 @@ describe('conditional population evidence', () => {
       );
       expect(Math.min(...ages)).toBe(65);
     }
+  });
+  it('reproduces five-year SEER probabilities with death competing and censors diagnosis dates', () => {
+    // Independent cells from the all-sites, all-races SEER 21 workbook, in percentages.
+    expect(firstCancerRisk('total', 60, 65) * 100).toBeCloseTo(5.4261, 9);
+    expect(firstCancerRisk('female', 80, 85) * 100).toBeCloseTo(8.5496, 9);
+    expect(firstCancerRisk('male', 40, 45) * 100).toBeCloseTo(0.7327, 9);
+    const p = { ...syntheticProfile, age: 60, firstCancer: true };
+    let diagnosed = 0;
+    for (let id = 1; id <= 12000; id++) {
+      const h = history(p, 2791, id);
+      if (h.firstCancer !== null) {
+        expect(h.firstCancer).toBeGreaterThanOrEqual(60);
+        expect(h.firstCancer).toBeLessThan(Math.min(85, h.deathAge + 1));
+        if (h.firstCancer < 65) diagnosed++;
+      }
+    }
+    expect(Math.abs(diagnosed / 12000 - 0.054261)).toBeLessThan(0.008);
+    expect(history({ ...p, age: 85 }, 43, 12).firstCancer).toBeNull();
+    expect(history({ ...p, firstCancer: undefined }, 43, 12).firstCancer).toBeNull();
+    expect(socialInput(p, 42)).not.toHaveProperty('firstCancer');
+    expect(firstCancerRisk('total', 84)).toBeLessThan(firstCancerRisk('total', 80));
   });
   it('returns a published earnings median only for matching institution records', () => {
     expect(Object.keys(schools)).toHaveLength(5289);

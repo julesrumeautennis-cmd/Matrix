@@ -76,6 +76,8 @@ for line_number, line in enumerate(sources[ARCH], 1):
 connect(ARCH, "world", ARCH, line_for(ARCH, "Seeded life histories"), "describes")
 concept("mortality", "Mortality by attained age", ARCH, "Inverse-CDF",
         "Survival at each birthday times the following year's death probability gives the mass for that age. The final interval is 100+.")
+concept("cancer", "First cancer diagnosis", ARCH, "### First cancer diagnosis",
+        "A fitted first-diagnosis hazard recovers each published five-year risk in competition with death. Observation stops at 85.")
 concept("marriage", "First marriage", ARCH, "First marriage uses",
         "Sampling starts from never married at entry and stops at the reference horizon.")
 concept("divorce", "Divorce", ARCH, "Divorce uses",
@@ -110,6 +112,7 @@ questions = [
     ("divorce observed", "divorce", ["ACS refined divorce rates"]),
     ("education pay", "earnings", ["Scorecard technical documentation", "College Scorecard source ZIP"]),
     ("short-term risk", "clinical", ["Lee index and validation", "Lee et al."]),
+    ("first cancer diagnosis observed", "cancer", ["SEER risk workbook", "NCI DevCan methods"]),
     ("friend contribute", "approval", []),
 ]
 for question, subject, citations in questions:
@@ -128,6 +131,7 @@ for source, target, path, phrase, relation in (
     ("sources", "mortality", EVIDENCE, "period life tables", "informs"),
     ("sources", "marriage", EVIDENCE, "NSFG 2017", "informs"),
     ("sources", "divorce", EVIDENCE, "American Community Survey", "informs"),
+    ("world", "cancer", ARCH, "An adult who reports no previous", "includes"),
     ("world", "partner", ARCH, "Partner identity", "includes"),
     ("report", "clinical", EVIDENCE, "four-year risk band", "reports"),
     ("report", "earnings", EVIDENCE, "cohort median", "reports"),

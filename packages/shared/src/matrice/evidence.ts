@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { type AgentReport, type LocalProfile, situation, stream } from './contracts';
 import tables from './life-tables.json';
+import { cancerHazard, cancerHorizon, includesCancer } from './cancer';
 import institutions from './college-scorecard.json';
 
 export const references = {
@@ -9,6 +10,7 @@ export const references = {
   divorce: 'https://www.bgsu.edu/ncfmr/resources/data/family-profiles/FP-25-24.html',
   school: 'https://collegescorecard.ed.gov/data/documentation/',
   clinical: 'https://eprognosis.ucsf.edu/lee.php',
+  cancer: 'https://seer.cancer.gov/statistics-network/explorer/archive.html',
 };
 export const schools: Record<string, (typeof institutions)[number]> = Object.fromEntries(
   institutions.map((school) => [school.id, school]),
@@ -95,8 +97,17 @@ export function history(profile: LocalProfile, seed: number, id: number) {
           (age) => divorceBands.find(([hi]) => age < hi)![1] / 1000,
           stream(seed, id, 4)(),
         );
+  const firstCancer = includesCancer(profile)
+    ? nextEvent(
+        profile.age,
+        Math.min(cancerHorizon, stop),
+        (age) => cancerHazard(profile.reference, age),
+        stream(seed, id, 6)(),
+      )
+    : null;
   return {
     id,
+    firstCancer,
     deathAge: row.age,
     marriage,
     divorce,

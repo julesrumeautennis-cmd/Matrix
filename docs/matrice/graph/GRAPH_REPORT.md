@@ -1,16 +1,17 @@
 # Matrice graph report
 
-46 nodes, 64 links, 8 communities.
+50 nodes, 69 links, 9 communities.
 
 Each node points back to the source document and line. Select a community in the [interactive graph](graph.html) to inspect its members.
 
 | Community | Nodes |
 | --- | ---: |
-| Age distribution and individual timelines | 9 |
-| Evidence and input selection | 8 |
-| Matrice agent contracts | 8 |
-| Server dispatch | 7 |
-| Matrice architecture | 5 |
-| Divorce | 3 |
-| First marriage | 3 |
-| Mortality by attained age | 3 |
+| Versioned NCHS, NSFG, ACS and SEER tables | 10 |
+| Server dispatch | 9 |
+| Matrice architecture | 8 |
+| Matrice agent contracts | 6 |
+| Eulogy · contribution au dépôt | 4 |
+| Four-year Lee mortality index | 4 |
+| Age distribution and individual timelines | 3 |
+| Evidence and input selection | 3 |
+| US College Scorecard | 3 |

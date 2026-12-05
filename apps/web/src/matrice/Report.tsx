@@ -9,6 +9,7 @@ import {
   schools,
 } from '../../../../packages/shared/src/matrice/evidence';
 import { peerOf, situation } from '../../../../packages/shared/src/matrice/contracts';
+import { firstCancerRisk, includesCancer } from '../../../../packages/shared/src/matrice/cancer';
 import { exportReport, type Saved } from './reportFile';
 
 const pct = (n: number) =>
@@ -149,6 +150,15 @@ export default function Report({ saved, reset }: { saved: Saved; reset: () => vo
           100 draws. Age and the selected table determine the population curve. Lifestyle and family
           notes inform the stories. The final band covers age 100 and older.
         </small>
+        {includesCancer(p) && (
+          <p>
+            <strong>First cancer diagnosis before 85</strong> ·{' '}
+            {pct(firstCancerRisk(p.reference, p.age))} in the population model,{' '}
+            {lives.filter((l) => l.firstCancer !== null).length} of {a.size} simulated lives. This
+            scenario starts cancer-free at age {p.age} and ends at death or the 85th birthday.{' '}
+            <a href={references.cancer}>NCI SEER</a>
+          </p>
+        )}
       </section>
       <section>
         <h2>Relationships and work</h2>
@@ -231,6 +241,9 @@ export default function Report({ saved, reset }: { saved: Saved; reset: () => vo
             ? ` · first marriage at ${Math.floor(selected.marriage)} with ${selected.partner}`
             : ''}
           {selected.divorce !== null ? ` · divorce at ${Math.floor(selected.divorce)}` : ''}
+          {selected.firstCancer !== null
+            ? ` · first cancer diagnosis at ${Math.floor(selected.firstCancer)}`
+            : ''}
         </p>
         <p>
           At {p.age}, {s.scene.charAt(0).toLowerCase() + s.scene.slice(1)} At {selected.secondAge},{' '}
