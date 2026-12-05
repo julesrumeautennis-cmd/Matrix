@@ -6,6 +6,7 @@ import Analysis from './pages/Analysis';
 import Simulation from './pages/Simulation';
 import Onboarding from './pages/Onboarding';
 import Outcomes from './pages/Outcomes';
+const Forecast = lazy(() => import('./matrice/Forecast'));
 const Chapel = lazy(() => import('./pages/Chapel'));
 const previousRoutes = {
   '/face': '/you/profile',
@@ -22,6 +23,14 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Intro />} />
+      <Route
+        path="/forecast"
+        element={
+          <Suspense fallback={<main role="status">Opening the simulator…</main>}>
+            <Forecast />
+          </Suspense>
+        }
+      />
       <Route path="/you" element={<Overview />} />
       <Route path="/you/profile" element={<Editor />} />
       <Route path="/you/person/:id" element={<Editor />} />

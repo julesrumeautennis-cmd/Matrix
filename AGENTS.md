@@ -14,6 +14,6 @@ Une branche et une PR couvrent un bloc identifié. `scripts/new-branch.sh` crée
 
 Une intégration dégradée porte `DEGRADED` dans le titre de sa PR. Les valeurs affichées viennent d’un run, de son résumé ou des marts exportés. Les secrets locaux restent dans `.env`, exclu de Git. [Preuves](docs/EVIDENCE.md) · [CI](.github/workflows/ci.yml)
 
-## Matrice · block N
+## Matrice · blocks N, O and P
 
-Start with the [architecture](docs/matrice/ARCHITECTURE.md), [evidence register](docs/matrice/EVIDENCE.md) and [agent contracts](packages/sim/AGENTS.md). The [project graph](docs/matrice/graph/README.md) indexes design decisions and research documents. Keep private conversations, job inputs, personal reports, model weights and credentials outside it.
+Start with the [architecture](docs/matrice/ARCHITECTURE.md), [evidence register](docs/matrice/EVIDENCE.md) and [agent contracts](packages/sim/AGENTS.md). Block N defines the engine and contracts, block O covers personal inputs and reports, and block P operates the parallel hosted workers. The [verified runs](docs/matrice/VERIFICATION.md) record reproducible examples, timings and compute costs. The [project graph](docs/matrice/graph/README.md) indexes design decisions and research documents. Keep private conversations, job inputs, personal reports, model weights and credentials outside it.

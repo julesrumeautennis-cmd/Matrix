@@ -44,7 +44,7 @@ export const LocalProfile = z
     reference: z.enum(['total', 'female', 'male']),
     familyReference: z.enum(['none', 'women', 'men']),
     status: z.enum(['never married', 'married', 'previously married']),
-    school: z.string().max(10),
+    school: z.union([z.literal(''), z.string().regex(/^\d{6,10}$/)]),
     context: short,
     people: z.array(LocalPerson).length(5),
   })

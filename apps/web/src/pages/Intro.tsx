@@ -29,7 +29,7 @@ export default function Intro() {
     } catch {
       /* Silent opening. */
     }
-    navigate('/you');
+    navigate('/forecast');
   }
   return (
     <main className="matrix-intro">

@@ -1,6 +1,6 @@
 # Matrice architecture
 
-Matrice follows 100 possible futures for one adult and five influential people. The browser owns the profile, writes the population report and opens any individual life. A private GitHub Actions runner hosts Qwen for the duration of the job. A laptop runs the interface and needs no model weights. The original Matrix film remains accessible from setup.
+Matrice follows 100 possible futures for one adult and five influential people. The browser owns the profile, writes the population report and opens any individual life. Private GitHub Actions runners host Qwen for the duration of the job. The shared seed identifies the same fictional situations in the browser and on the runners. A laptop runs the interface and needs no model weights. The original Matrix film remains accessible from setup.
 
 ```mermaid
 flowchart LR
@@ -35,6 +35,6 @@ The browser derives role cards from either manual descriptions or a selected aut
 
 ## Operation
 
-The control server dispatches a fixed workflow and fetches its private artifact. The normal local route uses the signed-in GitHub CLI. Hosted control servers need a repository-scoped credential and a private access code. The workflow verifies the inference binary and model weights, binds the inference server on the runner's loopback interface, and uploads a result after schema and count checks. Timing includes queueing, model download, inference and artifact transfer. The reference size is 100 lives. Changing the seed changes the sampled worlds. Saving the report preserves the exact model responses for replay.
+The control server dispatches a fixed workflow and fetches its private artifact. The normal local route uses the signed-in GitHub CLI. Hosted control servers need a repository-scoped credential and a private access code. The voices job generates five dialogue sets once. Five Linux runners each process 20 disjoint life IDs, sharing those voice sets. Each verifies the inference binary and model weights and binds llama.cpp to loopback. A final job checks all IDs, merges token counts and publishes the result. Aggregate agent-processing time sums worker durations. The wall clock includes queueing and setup. Timing includes queueing, model download, inference and artifact transfer. The reference size is 100 lives. Changing the seed changes the sampled worlds. Saving the report preserves the exact model responses for replay.
 
-[Evidence and input selection](EVIDENCE.md) · [Agent contracts](../../packages/sim/AGENTS.md) · [Project memory](../../AGENTS.md)
+[Hosted verification](VERIFICATION.md) · [Evidence and input selection](EVIDENCE.md) · [Agent contracts](../../packages/sim/AGENTS.md) · [Project memory](../../AGENTS.md)

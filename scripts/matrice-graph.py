@@ -1,4 +1,4 @@
-"""Build the project memory from its four reviewed Markdown files using graphifyy 0.9.126."""
+"""Build the project memory from its reviewed Markdown files using graphifyy 0.9.126."""
 
 import re
 from html import escape
@@ -16,7 +16,8 @@ ARCH = Path("docs/matrice/ARCHITECTURE.md")
 EVIDENCE = Path("docs/matrice/EVIDENCE.md")
 AGENT = Path("packages/sim/AGENTS.md")
 RULES = Path("AGENTS.md")
-FILES = (ARCH, EVIDENCE, AGENT, RULES)
+VERIFY = Path("docs/matrice/VERIFICATION.md")
+FILES = (ARCH, EVIDENCE, AGENT, RULES, VERIFY)
 sources = {f: (ROOT / f).read_text(encoding="utf-8").splitlines() for f in FILES}
 nodes, edges, ids = [], [], {}
 links = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
@@ -49,7 +50,7 @@ def concept(key, label, path, phrase, rationale):
 for path in FILES:
     add(path, sources[path][0].removeprefix("# "), path, 1, "document")
 
-# Follow links between the four reviewed documents. Public citations are indexed below.
+# Follow links between the reviewed documents. Public citations are indexed below.
 for path in FILES:
     for line_number, line in enumerate(sources[path], 1):
         for label, url in links.findall(line):
@@ -98,12 +99,16 @@ concept("validation", "Zod validation", RULES, "Zod",
 concept("delivery", "Required CI check", RULES, "check requis",
         "Changes ship by reviewed pull request with the required ci check.")
 
+concept("bench", "Hosted 100-life benchmark", VERIFY, "The model generated all five dialogue sets",
+        "Two hosted runs each returned 1,000 model decisions from 55 completions. The receipt records actual tokens and elapsed time.")
+connect("report", "bench", VERIFY, line_for(VERIFY, "The resulting JSON was downloaded"), "verified_by")
+
 # Each row stores its own cohort, horizon and use alongside the original citation.
 questions = [
     ("ages do people die", "mortality", ["US life tables"]),
     ("first marriage observed", "marriage", ["NSFG marriage estimates"]),
     ("divorce observed", "divorce", ["ACS refined divorce rates"]),
-    ("education pay", "earnings", ["Scorecard technical documentation"]),
+    ("education pay", "earnings", ["Scorecard technical documentation", "College Scorecard source ZIP"]),
     ("short-term risk", "clinical", ["Lee index and validation", "Lee et al."]),
     ("friend contribute", "approval", []),
 ]

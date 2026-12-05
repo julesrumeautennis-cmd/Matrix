@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { type AgentReport, type LocalProfile, situation, stream } from './contracts';
 import tables from './life-tables.json';
+import institutions from './college-scorecard.json';
 
 export const references = {
   mortality: 'https://www.cdc.gov/nchs/data/nvsr/nvsr75/nvsr75-05.pdf',
@@ -9,16 +10,19 @@ export const references = {
   school: 'https://collegescorecard.ed.gov/data/documentation/',
   clinical: 'https://eprognosis.ucsf.edu/lee.php',
 };
-export const schools: Record<string, { name: string; median: number }> = {
-  '144050': { name: 'University of Chicago', median: 103872 },
-  '144281': { name: 'Columbia College Chicago', median: 48427 },
-  '144740': { name: 'DePaul University', median: 75602 },
-  '145600': { name: 'University of Illinois Chicago', median: 73666 },
-  '145725': { name: 'Illinois Institute of Technology', median: 90804 },
-  '146481': { name: 'Lake Forest College', median: 70470 },
-  '146719': { name: 'Loyola University Chicago', median: 78431 },
-  '147767': { name: 'Northwestern University', median: 104255 },
-};
+export const schools: Record<string, (typeof institutions)[number]> = Object.fromEntries(
+  institutions.map((school) => [school.id, school]),
+);
+export function findSchools(query: string) {
+  const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  if (!terms.length) return [];
+  return institutions
+    .filter((s) => {
+      const text = `${s.name} ${s.city} ${s.state} ${s.id}`.toLowerCase();
+      return terms.every((term) => text.includes(term));
+    })
+    .slice(0, 12);
+}
 export function distribution(age: number, category: LocalProfile['reference']) {
   let alive = 1;
   return tables[category].qx.slice(age).map((qx, index) => {

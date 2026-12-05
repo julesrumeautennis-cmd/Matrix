@@ -3,6 +3,8 @@ import { AgentReport, socialInput, syntheticProfile } from '../../../shared/src/
 import {
   distribution,
   history,
+  findSchools,
+  schools,
   leeIndex,
   marriageHazard,
   type Clinical,
@@ -25,6 +27,11 @@ describe('conditional population evidence', () => {
       );
       expect(Math.min(...ages)).toBe(65);
     }
+  });
+  it('returns a published earnings median only for matching institution records', () => {
+    expect(Object.keys(schools)).toHaveLength(5289);
+    expect(findSchools('DePaul Chicago')[0]).toMatchObject({ id: '144740', median: 75602 });
+    expect(findSchools('an invented school of astronomy')).toEqual([]);
   });
   it('recovers the 25-to-30 first-marriage conditional survival and respects the study horizon', () => {
     expect(Math.exp(-5 * marriageHazard(25, 'women'))).toBeCloseTo((1 - 0.56) / (1 - 0.34));

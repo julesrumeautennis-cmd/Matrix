@@ -1,27 +1,41 @@
-# Matrix
+# Matrice
 
-Matrix runs a hundred fictional futures for one person and their chosen inner circle. Open “Your life, in detail” to edit, add or remove people from Jules’s five-person starting circle. Attach sample conversation archives, watch the agents interact, and choose a life from its distribution to enter the chapel. Built for **HackwithBay 4.0**, November 24, 2026, under the theme _Thoughtful Agents for Productivity_.
+Simulate 100 lives with five people you choose. The report shows an age-by-age US population distribution, the observed frequencies in your simulation, and the two decisions made by every social agent in every life. The five agents run Qwen2.5-1.5B-Instruct on a temporary GitHub-hosted CPU. No model is installed on your computer.
 
-## Run the demo
+## Run your simulation
 
-With Node 22 and npm, run `npm ci` and `npm run dev`. The Vite development server and the Vercel deployment both serve the same MCP handler at `/api/mcp`. Visit `/you` for setup or `/lives` for the reproducible sample results.
+Use Node 22 or later and the GitHub CLI signed into an account with Actions access to this private repository.
 
-## Data and Nexla
+```sh
+git clone https://github.com/julesrumeautennis-cmd/matrice-simulator.git
+cd matrice-simulator
+npm ci
+gh auth status
+npm run demo
+```
 
-Matrix exposes three read-only MCP tools. `list_conversations` returns fictional excerpts for a selected source and one cast slot per person. The browser assigns those excerpts to the people the user named, scores their language alongside the relationship notes and shows the evidence for each character. Account labels stay on the device.
+Open `/forecast` on the local URL shown by Vite. Enter your age, choose a US population table, and describe five people. Optionally import a WhatsApp text or ZIP export from a one-to-one chat and select its author. Inspect the role notes and communication-style counts, then select **Run 100 lives**. Keep the tab open or return to it after a refresh. **Print / PDF** prints the selected life and its population report. **Download report** saves the individual histories, exact population curve, clinical comparison if completed, model decisions, sources and usage for later viewing. **Read the verified example** works without GitHub credentials.
 
-`read_population_reference` supplies a dated US life-expectancy-at-birth measurement. A configured Nexla MCP tool takes precedence, followed by the public World Bank Indicators API and a dated bundled release. The interface reports the provider used. The simulator uses that measurement as a starting point for fiction. Marriage, family, wellbeing, lifespan bands and cohort percentages come from the generated lives.
+The runner receives the scenario context, reviewed role notes, aggregate language-style counts and seed. Personal labels, school selections, clinical answers and complete chat files stay in the browser. Collaborators with repository access can see the submitted workflow inputs. These persist with the GitHub run. Result artifacts expire after one day. The profile and ticket for a pending personal run live in session storage on the originating tab. Downloaded personal reports include labels and optional health answers.
 
-To connect a Nexla workspace, expose a read-only Nexset with the columns `year`, `life_expectancy` and `source_url` using Nexla’s MCP Studio or Tools & Servers API. Set `NEXLA_MCP_URL`, `NEXLA_SERVICE_KEY` and `NEXLA_COHORT_TOOL` on the server. Matrix negotiates MCP, discovers the named tool and requests one row in `dataframe_columns` format. It validates the response before labeling the reference as Nexla data. [Nexla’s deployment tutorial](https://docs.nexla.com/tutorials/deploy-mcp-server) · [World Bank series](https://data.worldbank.org/indicator/SP.DYN.LE00.IN?locations=US)
+Two hosted runs of 100 lives each took **7 min 43 s** and **7 min 57 s**. Each produced 1,000 model decisions with zero fallbacks. The first used 37,208 input and 4,354 output tokens. At the standard Linux rate the estimated cost was **$0.20 per run** after the included Actions minutes. [Measured runs](docs/matrice/VERIFICATION.md) · [Example PDF](output/pdf/matrice-100-lives.pdf) · [All 100 histories](apps/web/public/data/matrice-benchmark.json)
 
-The third tool, `read_public_web_evidence`, extracts the year, marriage and divorce rates, and reporting area from the public CDC FastStats HTML. It fetches one fixed publication, caches validated reads for an hour and labels a saved release if the page is unavailable. These are annual rates per 1,000 people. The result page keeps them distinct from the simulated lifetime outcomes. To route this read through Nexla, set `NEXLA_WEB_TOOL` to the exported read tool for a Nexset with `year`, `marriage_rate`, `divorce_rate`, `divorce_area`, and `source_url`. [CDC FastStats](https://www.cdc.gov/nchs/fastats/marriage-divorce.htm)
+## Model, timing and cost
 
-## From a life to its service
+The runner verifies and loads the publisher’s 4-bit Qwen weights with llama.cpp. Each agent authors six lines of dialogue. For each life the model chooses one opening action and then a reply after reading its own memory and one other agent’s actual message. Twenty independent life contexts share a single model request. A voice job supplies all five workers, each handling 20 lives. A final job merges their artifacts. The nominal workload is 55 completions and 1,000 individual decisions. Each invalid completion is retried once. Every decision and every dialogue set carries provenance. The receipt lists actual input/output tokens and elapsed time. GitHub bills runner minutes once the account’s included allowance runs out. The model has no per-token fee. [Qwen model and license](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF) · [GitHub Actions pricing](https://docs.github.com/en/billing/reference/actions-runner-pricing)
 
-The chart groups 100 runs into five-year lifespan bands. The peak life represents a common combination of family and wellbeing outcomes inside the most frequent band. Each selected life carries six chapters, its messages, relationship scores, a farewell for each person and a structured `life_outcome`. The result page saves that run and profile with the existing screening store before navigating to `/chapel?life=<run_id>`.
+## Sources and reproducibility
 
-The source is Jules’s Eulogy deployment, commit `999ebbb`. Original recorded screenings are available at `/lives?screening=jules` and `/lives?screening=louis`. The inherited simulation APIs, Bruin pipeline, chapel assets and archive documentation remain in the repository. [Original deployment](https://eulogy-ochre.vercel.app/)
+US NCHS 2024 life tables give conditional death probabilities by age. NSFG gives a historical first-marriage reference up to age 40 for selected populations. ACS-based age-specific divorce rates supply an approximate married-to-divorced transition. An optional Lee score applies only to the four-year clinical comparison. The November 2026 College Scorecard release supplies searchable ten-year earnings medians for 5,289 US institutions. `python3 scripts/refresh-matrice-colleges.py` reproduces the local index from the pinned release. A named partner’s identity comes from an explicit fictional selection rule with user-nominated candidates. Each personal report states the denominators and observation windows. [Architecture](docs/matrice/ARCHITECTURE.md) · [Evidence register](docs/matrice/EVIDENCE.md) · [Graphify memory and offline viewer](docs/matrice/graph/README.md)
 
-## Checks
+`python3 scripts/refresh-matrice-tables.py` rebuilds the three conditional-risk arrays from the official spreadsheets. Age 100+ is an open interval. The seed fixes the population draws independently of agent output. The exported JSON preserves the realized dialogue and choices. On the GitHub Actions tab, the **Matrice agents** workflow also accepts an empty payload and a unique ticket for a synthetic inference benchmark.
 
-Run `npm run lint && npm run typecheck && npm test && npm run build`. GitHub Actions also verifies the exported Bruin marts before merging.
+## Server configuration
+
+The Vite server uses `gh auth token` for requests from localhost. A hosted control server requires `MATRICE_GITHUB_TOKEN` scoped to this repository (Actions read/write and metadata read) and `MATRICE_ACCESS_TOKEN` for browser authorization. Set both as server secrets. Enter the latter in **Hosted server access**. The supplied checkout starts a local control server. [GitHub workflow dispatch](https://docs.github.com/en/rest/actions/workflows#create-a-workflow-dispatch-event)
+
+## Original film and checks
+
+The original Matrix film setup is available at `/you`. It has its own sample archives and historical simulation. [Original project](docs/matrice/ORIGINAL-MATRIX.md)
+
+Run `npm run lint && npm run typecheck && npm test && npm run build`. GitHub CI also validates the Bruin pipeline and its exported marts.
