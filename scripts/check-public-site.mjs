@@ -7,7 +7,7 @@ const site = 'https://matrix-three-delta.vercel.app/';
 const revision = process.env.GITHUB_SHA;
 async function check() {
   const [home, example, lab] = await Promise.all(
-    ['', 'data/matrice-benchmark.json', 'api/lab'].map((path) =>
+    ['', 'data/matrice-guided-example.json', 'api/lab'].map((path) =>
       fetch(new URL(path, site), { cache: 'no-store', signal: AbortSignal.timeout(10_000) }),
     ),
   );
@@ -23,6 +23,9 @@ async function check() {
   const report = await example.json();
   assert.equal(report.fictionalExample, true);
   assert.equal(report.agents.worlds.length, 100);
+  assert.equal(report.provider, 'vercel-sandbox');
+  assert.ok(report.profile.guided?.major, 'The public example includes a guided field of study.');
+  assert.equal(report.profile.people.filter((person) => person.style).length, 5);
   assert.equal(lab.status, 401);
   assert.match(lab.headers.get('cache-control') ?? '', /no-store/);
   assert.match((await lab.json()).error, /run ticket/);

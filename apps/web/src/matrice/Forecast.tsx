@@ -6,7 +6,6 @@ import {
   LocalProfile,
   LocalPerson,
   socialInput,
-  syntheticProfile,
 } from '../../../../packages/shared/src/matrice/contracts';
 import { cancerHorizon } from '../../../../packages/shared/src/matrice/cancer';
 import GuidedAnswers from './GuidedAnswers';
@@ -87,7 +86,7 @@ const blurbs = [
   'A few short questions about today and a typical week. Skip any you prefer.',
   'Your dating history, friends and priorities shape the situations your agents explore.',
   'Choose five people who influence you now or did in the past. Import their chats or describe them by voice or text.',
-  'Review the five people and the information the agents will use.',
+  'Review what your five people will receive. The recorded 100-life example took about 14 minutes.',
 ];
 const seedValue = () => crypto.getRandomValues(new Uint32Array(1))[0]!;
 
@@ -138,7 +137,9 @@ export default function Forecast() {
     [error, setError] = useState(''),
     [poll, setPoll] = useState(0);
   const [progress, setProgress] = useState(freshProgress),
-    [loadingExample, setLoadingExample] = useState(showExample);
+    [exampleRequest, setExampleRequest] = useState<'profile' | 'report' | null>(
+      showExample ? 'report' : null,
+    );
   useEffect(() => {
     const entry = new URLSearchParams(search);
     if (entry.has('new') || entry.has('step')) {
@@ -150,22 +151,35 @@ export default function Forecast() {
     store('draft', { profile, seed, clinical, includeClinical, step, flow: 2 });
   }, [profile, seed, clinical, includeClinical, step]);
   useEffect(() => {
-    if (!showExample) return;
+    if (!exampleRequest) return;
     const abort = new AbortController();
-    fetch('/data/matrice-benchmark.json', { signal: abort.signal })
+    setError('');
+    fetch('/data/matrice-guided-example.json', { signal: abort.signal })
       .then(async (r) => {
         if (!r.ok) throw Error();
         const v = Saved.parse(await r.json());
-        if (!abort.signal.aborted) setSaved(v);
+        if (abort.signal.aborted) return;
+        if (exampleRequest === 'profile') {
+          setProfile(v.profile);
+          setClinical(v.clinical ?? {});
+          setIncludeClinical(!!v.clinical);
+          setSeed(seedValue());
+          setConsent(false);
+          setStep(0);
+          setSaved(null);
+          window.scrollTo(0, 0);
+        } else setSaved(v);
       })
       .catch(() => {
-        if (!abort.signal.aborted) setError('The example could not be opened.');
+        if (!abort.signal.aborted) {
+          setError('The example could not be opened. Try again.');
+        }
       })
       .finally(() => {
-        if (!abort.signal.aborted) setLoadingExample(false);
+        if (!abort.signal.aborted) setExampleRequest(null);
       });
     return () => abort.abort();
-  }, [showExample]);
+  }, [exampleRequest]);
   useEffect(() => {
     if (!pending) return;
     let stopped = false,
@@ -241,13 +255,6 @@ export default function Forecast() {
     setPendingImports(false);
     setStep(n);
     window.scrollTo(0, 0);
-  }
-  function example() {
-    setProfile(structuredClone(syntheticProfile));
-    setClinical({});
-    setIncludeClinical(false);
-    setSeed(seedValue());
-    move(0);
   }
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -330,8 +337,12 @@ export default function Forecast() {
     <div className="mx mf lab-app">
       <Header />
       <main>
-        {loadingExample ? (
-          <p role="status">Opening the example report…</p>
+        {exampleRequest ? (
+          <p role="status">
+            {exampleRequest === 'profile'
+              ? 'Opening the fictional profile…'
+              : 'Opening the example report…'}
+          </p>
         ) : saved ? (
           <Report saved={saved} reset={reset} />
         ) : pending ? (
@@ -374,7 +385,7 @@ export default function Forecast() {
             </div>
             {step === 0 && (
               <div className="mf-tools">
-                <button type="button" onClick={example}>
+                <button type="button" onClick={() => setExampleRequest('profile')}>
                   Use fictional profile
                 </button>
                 <Link to="/forecast?example=1">Explore example report ↗</Link>

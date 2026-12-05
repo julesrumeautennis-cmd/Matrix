@@ -8,6 +8,8 @@ Enter a starting profile, describe five influential people and run 100 lives. A 
 
 The six-step profile asks short questions about work or study, daily life, relationships and five influential people. Choose a degree field to see published US earnings, or a school for a separate College Scorecard median. Select up to five one-to-one WhatsApp text or ZIP exports without media. Matrix matches the other speakers to cards and suggests a relationship and description. Review the match and edit any card, including the Best friend option. Each description has a microphone for English or French dictation. The optional first use downloads Whisper to the browser. Instagram, iMessage, Snapchat and Gmail are shown as unavailable.
 
+Open the recorded example to explore a completed guided report immediately, or choose **Use fictional profile** to start with the same five people and edit any answer.
+
 Review the outgoing role notes and launch the simulation. The live display advances as the server validates decisions. Refreshing the same tab resumes the job. In the report you can inspect a single age, select any life, replay each agent’s offers and replies, print a PDF or download all histories as JSON. The downloadable file contains the full local profile and any optional clinical answers.
 
 ## Architecture and evidence
