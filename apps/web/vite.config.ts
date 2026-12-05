@@ -63,6 +63,21 @@ export default defineConfig(({ mode }) => {
     if (env[key]) process.env[key] ??= env[key];
   return {
     plugins: [
+      {
+        name: 'matrix-release-revision',
+        transformIndexHtml() {
+          const revision = process.env.MATRIX_BUILD_SHA;
+          return revision && /^[0-9a-f]{40}$/.test(revision)
+            ? [
+                {
+                  tag: 'meta',
+                  attrs: { name: 'matrix-revision', content: revision },
+                  injectTo: 'head' as const,
+                },
+              ]
+            : [];
+        },
+      },
       react(),
       devApi('/api/mcp', mcp),
       devApi('/api/matrice', matrice),

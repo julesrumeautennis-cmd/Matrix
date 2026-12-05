@@ -63,6 +63,6 @@ jobs:
           team: ${{ vars.VERCEL_ORG_ID }}
           audience: https://github.com/julesrumeautennis-cmd
       - name: Deploy the tested commit
-        run: vercel deploy --prod --yes --non-interactive
+        run: vercel deploy --prod --yes --non-interactive --build-env MATRIX_BUILD_SHA="$GITHUB_SHA"
       - name: Check the public alias, example and run service
         run: node scripts/check-public-site.mjs
