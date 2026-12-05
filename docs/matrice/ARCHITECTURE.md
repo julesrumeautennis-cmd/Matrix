@@ -44,6 +44,6 @@ The public function allocates an ephemeral four-vCPU sandbox, writes a fixed wor
 
 ## Interface references
 
-Matrix uses a branching field to make the 100 trajectories legible, and an exchange player to let a visitor select the speaker and inspect remembered dialogue. Live paths advance in response to completed worker batches. The landing-page trajectory study is an illustration. The interaction design takes inspiration from the inspectable characters in AI Town and the role of memory and observation in the Smallville research prototype. [AI Town](https://github.com/a16z-infra/ai-town) · [Generative Agents](https://arxiv.org/abs/2304.03442)
+Matrix uses a branching field to make the 100 trajectories legible, and an exchange player to let a visitor select the speaker and inspect remembered dialogue. Live paths advance in response to completed worker batches. The home page opens with the original centered orb and three timed lines. “Simulate your life” opens the profile form. The interaction design takes inspiration from the inspectable characters in AI Town and the role of memory and observation in the Smallville research prototype. [AI Town](https://github.com/a16z-infra/ai-town) · [Generative Agents](https://arxiv.org/abs/2304.03442)
 
 [Hosted verification](VERIFICATION.md) · [Evidence and input selection](EVIDENCE.md) · [Agent contracts](../../packages/sim/AGENTS.md) · [Project memory](../../AGENTS.md)
